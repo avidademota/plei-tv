@@ -415,7 +415,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="brand"><svg class="bmi" viewBox="0 0 2000 2000" aria-hidden="true"><g fill="currentColor"><rect x="186.67" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="625.12" y="366.33" width="311.3" height="1266.84" rx="155.65"/><rect x="1063.58" y="577.56" width="311.3" height="844.88" rx="155.65"/><rect x="1502.03" y="843.85" width="311.3" height="312.30" rx="155.65"/></g></svg><svg class="wm" viewBox="0 0 4775.9 1689.3" aria-label="Plei" role="img"><g fill="currentColor"><rect x="0.0" y="0.0" width="311.3" height="1689.3" rx="155.65"/><rect x="438.5" y="0.0" width="311.3" height="1267.3" rx="155.65"/><rect x="876.9" y="0.0" width="311.3" height="844.4" rx="155.65"/><rect x="1488.2" y="0.0" width="311.3" height="1689.3" rx="155.65"/><rect x="1926.7" y="1377.5" width="311.3" height="312.3" rx="155.65"/><rect x="2365.1" y="1377.5" width="311.3" height="312.3" rx="155.65"/><rect x="2976.4" y="0.0" width="311.3" height="1689.3" rx="155.65"/><rect x="3414.9" y="-0.0" width="311.3" height="312.3" rx="155.65"/><rect x="3414.9" y="688.7" width="311.3" height="312.3" rx="155.65"/><rect x="3414.9" y="1377.5" width="311.3" height="312.3" rx="155.65"/><rect x="3853.3" y="-0.0" width="311.3" height="312.3" rx="155.65"/><rect x="3853.3" y="1377.5" width="311.3" height="312.3" rx="155.65"/><rect x="4464.6" y="391.8" width="311.3" height="1297.5" rx="155.65"/><rect x="4464.6" y="-0.0" width="311.3" height="312.3" rx="155.65"/></g></svg></div>
   <h2>Quem vai assistir?</h2>
   <div class="profs" id="profs"></div>
-  <p class="who-hint">Plei TV 2.5.12</p>
+  <p class="who-hint">Plei TV 2.5.13</p>
 </section>
 <section class="layer" id="pin"></section>
 
@@ -1236,7 +1236,7 @@ function setF(e){if(!e)return;if(F)F.classList.remove('f');F=e;e.classList.add('
   {const q=e.closest('.lvbar');if(q){const l=e.offsetLeft-q.offsetLeft;if(l<q.scrollLeft+18)q.scrollLeft=l-18;else if(l+e.offsetWidth>q.scrollLeft+q.clientWidth-60)q.scrollLeft=q===e.parentNode&&e===q.lastElementChild?q.scrollWidth:l+e.offsetWidth-q.clientWidth+60}}
   {const q=e.closest('.zq');if(q){const l=e.offsetLeft-q.offsetLeft;if(l<q.scrollLeft+10)q.scrollLeft=l-10;else if(l+e.offsetWidth>q.scrollLeft+q.clientWidth-10)q.scrollLeft=l+e.offsetWidth-q.clientWidth+10;zqMask(q)}}
   {const l=e.closest('.chpl');if(l){const t=e.offsetTop-l.offsetTop;if(t<l.scrollTop)l.scrollTop=t-8;else if(t+e.offsetHeight>l.scrollTop+l.clientHeight)l.scrollTop=t+e.offsetHeight-l.clientHeight+8}}
-  if(e.parentElement&&e.parentElement.id==='svcGrid'){const its=[...e.parentElement.children];if(its.indexOf(e)>=its.length-6)svcMore()}
+  if(e.parentElement&&e.parentElement.id==='svcGrid'){if(window.__VOD)svcNav(e);else{const its=[...e.parentElement.children];if(its.indexOf(e)>=its.length-6)svcMore()}}
   {const q=e.closest('#epsRow');if(q){const l=e.offsetLeft-q.offsetLeft;if(l<q.scrollLeft+8)q.scrollLeft=Math.max(0,l-8);else if(l+e.offsetWidth>q.scrollLeft+q.clientWidth-8)q.scrollLeft=l+e.offsetWidth-q.clientWidth+8}}
   const isX=e.classList.contains('xc');if(isX){const st=e.parentElement,its=[...st.children],k=its.indexOf(e);its.forEach(z=>z.classList.toggle('x',z===e));st.scrollLeft=k===0?0:k*(236+26)}
   const st=isX?null:e.closest('.strip,.chl');if(st){const r=e.getBoundingClientRect(),p=st.getBoundingClientRect(),k=scale();if(st.classList.contains('chl')){if(p.bottom>innerHeight-10){st.style.height=Math.floor((innerHeight-24-p.top)/k)+'px'}const pb=Math.min(st.getBoundingClientRect().bottom,innerHeight-24);if(r.bottom>pb-40)st.scrollTop+=(r.bottom-pb+80)/k;if(r.top<p.top+20)st.scrollTop-=(p.top-r.top+80)/k}else{if(r.right>p.right-60)st.scrollLeft+=(r.right-p.right+120)/k;if(r.left<p.left+10)st.scrollLeft-=(p.left-r.left+60)/k}}
@@ -1375,9 +1375,16 @@ function svcPool(k){const kind=S.kind||'movie',sv=SVC.find(z=>z[0]===k)||SVC[0],
 const mixK=(h,a)=>{h=(String(h).match(/#([0-9a-f]{6}|[0-9a-f]{3})/i)||[0,'000'])[1];if(h.length===3)h=[...h].map(x=>x+x).join('');const n=parseInt(h.slice(0,6),16)||0;return 'rgb('+[(n>>16)&255,(n>>8)&255,n&255].map(v=>Math.round(v*a)).join(' ')+')'};
 function drawSvc(){const sv=SVC.find(z=>z[0]===S.svc)||SVC[0],[k,n,c]=sv,L=svcList(sv,S.kind||'movie').map(byId).filter(Boolean),top=L.slice().sort((a,b)=>b.rt-a.rt);
   const ap=$('#app');ap.style.setProperty('--svc',c);ap.style.setProperty('--svcD',mixK(c,.3));ap.classList.add('svc-on');ap.classList.toggle('svc-light',k==='apple');
-  S.svcN=12;S.svcPool=svcPool(k);
+  S.svcN=12;S.svcA=0;S.svcPool=svcPool(k);
   $('#svcIn').innerHTML=`<div class="svh">${LGS[k]?`<img class="svhimg svb-${k}" src="${LGS[k]}" alt="${esc(n)}">`:''}${!LGS[k]?`<h2>${esc(n)}</h2>`:''}</div><div class="rows">${row('Destaques',xrow(top.slice(0,6)),'xr')}<section class="row"><h3>Catálogo</h3><div class="grid" id="svcGrid">${S.svcPool.slice(0,S.svcN).map(x=>po(x)).join('')}</div><div class="svload" id="svcLoad"><i></i><i></i><i></i></div></section></div>`;
   $('#svcIn').dataset.y=0;$('#svcIn').style.transform=''}
+// catálogo do streaming em janela: no máximo 6 linhas montadas; as de cima saem quando entram as de baixo (e voltam ao subir)
+function svcNav(e){const g=$('#svcGrid');if(!g)return;const ps=[...g.querySelectorAll('.po')],k=ps.indexOf(e);if(k<0)return;const C=6,MAX=36;
+  let sp=g.querySelector('.vsp');const geo=()=>{const a=ps[0],b=ps[C];return b?{P:b.offsetTop-a.offsetTop,gap:b.offsetTop-a.offsetTop-a.offsetHeight}:null};
+  if(k>=ps.length-C&&S.svcN<S.svcPool.length){const add=S.svcPool.slice(S.svcN,S.svcN+C);S.svcN+=add.length;g.insertAdjacentHTML('beforeend',add.map(x=>po(x)).join(''));
+    if(S.svcN-S.svcA>MAX){const gm=geo();if(gm){if(!sp){g.insertAdjacentHTML('afterbegin','<div class="vsp" style="grid-column:1/-1;height:0"></div>');sp=g.firstElementChild}S.svcA+=C;ps.slice(0,C).forEach(x=>x.remove());const rows=S.svcA/C;sp.style.height=(rows*gm.P-gm.gap)+'px'}}}
+  else if(k<C&&S.svcA>0){const gm=geo();if(!gm||!sp)return;S.svcA-=C;const back=S.svcPool.slice(S.svcA,S.svcA+C);sp.insertAdjacentHTML('afterend',back.map(x=>po(x)).join(''));const rows=S.svcA/C;sp.style.height=rows?(rows*gm.P-gm.gap)+'px':'0px';if(!rows)sp.remove();
+    if(S.svcN-S.svcA>MAX){const all=[...g.querySelectorAll('.po')];all.slice(-C).forEach(x=>x.remove());S.svcN-=C}}}
 function svcMore(){if(S.svcBusy||S.svcN>=S.svcPool.length)return;S.svcBusy=true;$('#svcLoad').classList.add('on');
   setTimeout(()=>{const g=$('#svcGrid');if(!g){S.svcBusy=false;return}const add=S.svcPool.slice(S.svcN,S.svcN+6);S.svcN+=add.length;g.insertAdjacentHTML('beforeend',add.map(x=>po(x)).join(''));$('#svcLoad').classList.remove('on');S.svcBusy=false},120)}
 const homeCh=()=>(window.PleiLive&&PleiLive.on&&S.chFav.size?[...S.chFav]:CH.slice(0,6).map((_,i)=>i)).filter(i=>CH[i]).map(i=>[CH[i],i]);
