@@ -1165,7 +1165,7 @@ function setF(e){if(!e)return;if(F)F.classList.remove('f');F=e;e.classList.add('
     if(e.closest('.hero'))y=0;else{if(br.bottom>box.bottom-30)y=cur-(br.bottom-box.bottom+60)/k;if(br.top<box.top+40)y=cur+(box.top-br.top+60)/k}
     y=Math.min(0,y);inn.dataset.y=y;(window.glide?glide(inn,y):inn.style.transform=`translateY(${y}px)`)}
   }
-function move(dir){const L=focusables();if(!F||!L.includes(F)){setF(L[0]);return}
+function move(dir){if(window.PleiLive&&PleiLive.on)chEnsure(dir);const L=focusables();if(!F||!L.includes(F)){setF(L[0]);return}
   if((dir==='up'||dir==='down')&&S.layer==='app'&&S.view==='live'){const lst=F.closest('#chl,#gl');if(lst){const its=[...lst.querySelectorAll('[data-f]')].filter(x=>L.includes(x)),ix=its.indexOf(F);if(dir==='down'&&ix>=0&&ix<its.length-1){setF(its[ix+1]);return}if(dir==='up'&&ix>0){setF(its[ix-1]);return}}}
   if(F.closest('#epsRow')&&dir==='up'){setF($('#pepsIn .eps-sea .chip.on'));return}
   if(F.closest('.eps-sea')&&dir==='down'){setF($('#epsRow .epc.cur')||$('#epsRow .epc'));return}
@@ -1379,7 +1379,15 @@ function drawLive(){document.documentElement.classList.toggle('fut-on',S.sport);
   let sd=$('#sdw');if(!sd){sd=document.createElement('div');sd.id='sdw';$('#lvChips').after(sd)}const sdOn=!S.sport&&S.cat==='Esportes';sd.innerHTML=sdOn?sdayHtml():'';$('#v-live').classList.toggle('sd-on',sdOn);
   let sb=$('#stb');if(!sb){sb=document.createElement('div');sb.id='stb';$('#v-live .guide').before(sb)}sb.innerHTML=S.sport?stBtnHtml():'';
   if(S.sport){if(window.PleiFut&&PleiFut.on)PleiFut.load();const L=gList();if(!L.some(g=>g.i===S.gm)&&L[0])S.gm=L[0].i;$('#chl').innerHTML=S.stand?standHtml():gamesHtml();futPv();champsHtml();return}
-  $('#chl').innerHTML=chList().map(c=>{const i=CH.indexOf(c);return `<button class="ch ${S.ch===i?'cur':''}" data-f data-chi="${i}" data-live="${i}" style="--h:${c.h}"><span class="n">${c.n}</span><span class="lg">${esc(c.name.split(' ').map(w=>w[0]).join('').slice(0,2))}</span><span><b>${esc(c.name)}</b><small>${esc(c.now)}</small><span class="pb"><i style="width:${c.p*100}%"></i></span></span></button>`}).join('');drawPv();if(window.PleiLive&&PleiLive.on)PleiLive.epgFor([S.ch].concat(chList().map(c=>CH.indexOf(c))))}
+  if(window.PleiLive&&PleiLive.on){S.__vl=chList();S.__vi=S.__vi&&S.__vi.size===CH.length?S.__vi:new Map(CH.map((c,i)=>[c,i]));chRender(c=>{const i=S.__vi.get(c);return `<button class="ch ${S.ch===i?'cur':''}" data-f data-chi="${i}" data-live="${i}" style="--h:${c.h}"><span class="n">${c.n}</span><span class="lg">${esc(c.name.split(' ').map(w=>w[0]).join('').slice(0,2))}</span><span><b>${esc(c.name)}</b><small>${esc(c.now)}</small><span class="pb"><i style="width:${c.p*100}%"></i></span></span></button>`});drawPv();return}$('#chl').innerHTML=chList().map(c=>{const i=CH.indexOf(c);return `<button class="ch ${S.ch===i?'cur':''}" data-f data-chi="${i}" data-live="${i}" style="--h:${c.h}"><span class="n">${c.n}</span><span class="lg">${esc(c.name.split(' ').map(w=>w[0]).join('').slice(0,2))}</span><span><b>${esc(c.name)}</b><small>${esc(c.now)}</small><span class="pb"><i style="width:${c.p*100}%"></i></span></span></button>`}).join('');drawPv()}
+// lista de canais em janela: só ~60 canais existem na tela de cada vez; espaçadores mantêm a rolagem como se fossem todos
+function chRender(tpl,center){const L=S.__vl,n=L.length,vi=S.__vi;let c0=center!=null?center:L.findIndex(c=>vi.get(c)===S.ch);if(c0<0)c0=0;
+  const s=Math.max(0,c0-25),e=Math.min(n,c0+35),P=S.__vp||84;S.__vw=[s,e];S.__tpl=tpl;
+  $('#chl').innerHTML=(s?`<div class="vsp" style="height:${s*P-10}px"></div>`:'')+L.slice(s,e).map((c,k)=>tpl(c).replace('<button ',`<button data-pos="${s+k}" `)).join('')+(e<n?`<div class="vsp" style="height:${(n-e)*P-10}px"></div>`:'');
+  if(!S.__vp){const it=$$('#chl .ch');if(it.length>1){const p=it[1].offsetTop-it[0].offsetTop;if(p>20){S.__vp=p;if(s)return chRender(tpl,center)}}}
+  PleiLive.epgFor([S.ch].concat($$('#chl .ch').map(b=>+b.dataset.chi)))}
+function chEnsure(dir){if(!F||!F.closest('#chl')||!S.__vw||F.dataset.pos==null)return;const pos=+F.dataset.pos,[s,e]=S.__vw,n=S.__vl.length;
+  if((dir==='down'&&pos>=e-6&&e<n)||(dir==='up'&&pos<=s+5&&s>0)){const st=$('#chl').scrollTop;chRender(S.__tpl,pos);$('#chl').scrollTop=st;const nf=$(`#chl [data-pos="${pos}"]`);if(nf){F=nf;F.classList.add('f')}}}
 function drawPv(){const c=CH[S.ch];$('#pv').style.setProperty('--h',c.h);$('#pv').innerHTML=`${window.PleiLive&&PleiLive.on?(c.img?`<img class="pvlogo" src="${c.img}" alt="">`:''):tvV(S.ch*9)}<span class="lv"><i></i>Ao vivo · FHD</span><div class="inf"><b><em>${c.n}</em>${esc(c.name)}</b><p>${esc(c.now)}</p><div class="pb"><i style="width:${c.p*100}%"></i></div></div>`;
   $('#gdT').textContent=`Programação · ${c.n} ${c.name}`;const hrs=['20:00','21:30','22:15','23:40'],nx=['Pós-jogo','Jornal da Noite','Filme: Noites de Neon','Madrugada Esportiva'];
   $('#gl').innerHTML=window.PleiLive&&PleiLive.on?'<div class="gi now"><time>Agora</time>Ao vivo · a programação chega numa próxima versão</div>':hrs.map((h,i)=>`<div class="gi ${i===0?'now':''}"><time>${i===0?'Agora':h}</time>${esc(i===0?c.now.split(' · ')[0]:nx[i])}</div>`).join('');
@@ -1558,7 +1566,7 @@ const fit=()=>{const w=$('#tvwrap').clientWidth,k=w/1920;$('#stage').style.trans
 const ro=new ResizeObserver(fit);ro.observe($('#tvwrap'));fit();
 
 // guarda onde você estava: ao recarregar o protótipo, volta para a mesma tela
-window.__P={CH:CH,S:S,drawLive:()=>{drawLive();if(F&&!document.body.contains(F))setF($('#lvChips .chip.on')||$('#chl .ch'))},failNow:failNow,noSignal:noSignal,qOf:qOf,drawPvInfo:c=>{const p=$('#pv .inf p');if(p)p.textContent=c.now;const b=$('#pv .inf .pb i');if(b)b.style.width=c.p*100+'%';$('#gl').innerHTML=PleiLive.guide(c)}};
+window.__P={top:()=>{if(S.layer!=='app')return false;if(S.view==='live'){if(S.__tpl&&S.__vl){chRender(S.__tpl,0)}const l=$('#chl');if(l)l.scrollTop=0;setF($('#lvChips .chip.on')||$('#lvChips [data-f]'));return true}const v=$('.view.on .inner');if(v){v.dataset.y=0;v.style.transform='translateY(0px)'}const f=$('.view.on [data-f]');if(f){setF(f);if(v){v.dataset.y=0;v.style.transform='translateY(0px)'}}return true},CH:CH,S:S,drawLive:()=>{drawLive();if(F&&!document.body.contains(F))setF($('#lvChips .chip.on')||$('#chl .ch'))},failNow:failNow,noSignal:noSignal,qOf:qOf,drawPvInfo:c=>{const p=$('#pv .inf p');if(p)p.textContent=c.now;const b=$('#pv .inf .pb i');if(b)b.style.width=c.p*100+'%';$('#gl').innerHTML=PleiLive.guide(c)}};
 function saveSt(){try{localStorage.setItem('pleitv.st',JSON.stringify({layer:S.layer,view:S.view,prof:S.prof?PROF.indexOf(S.prof):-1,det:S.det&&S.det.id,pl:S.layer==='pl'?S.pl:null,ch:S.ch,cat:S.cat,hc:typeof hcI==='number'?hcI:0,season:S.season}))}catch(e){}}
 function restoreSt(){drawWho();return;let o=null;try{o=JSON.parse(localStorage.getItem('pleitv.st')||'null')}catch(e){}
   if(!o||o.prof<0||!PROF[o.prof]||!['app','det','pl'].includes(o.layer)){drawWho();return}
@@ -1597,6 +1605,12 @@ restoreSt();
   document.addEventListener('keydown',function(){setTimeout(vg,80);setTimeout(vg,500)});
   document.addEventListener('click',function(){setTimeout(vg,80);setTimeout(vg,500)});
   setInterval(vg,3000);
+  // segurar a seta para cima: volta direto para o topo (filtros), sem precisar subir item por item
+  (function(){var t0=0,done=false;document.addEventListener('keydown',function(e){var up=e.keyCode===38||e.key==='ArrowUp';if(!up)return;
+      if(done){e.preventDefault();e.stopImmediatePropagation();return}var now=Date.now();if(!e.repeat&&now-t0>350){t0=now;return}if(!t0)t0=now;
+      if(now-t0>650&&window.__P&&__P.top){if(__P.top()){done=true;e.preventDefault();e.stopImmediatePropagation()}}},true);
+    document.addEventListener('keyup',function(e){if(e.keyCode===38||e.key==='ArrowUp'){t0=0;done=false}},true)})();
+
   // medidor de resposta (temporário): tempo da tecla até a tela mudar e quadros por segundo logo depois
   (function(){var box=document.createElement('div');box.id='perf';box.style.cssText='position:fixed;left:8px;bottom:6px;z-index:999999;font:14px/1.2 sans-serif;color:#8a8a98;pointer-events:none';
     if(document.body)document.body.appendChild(box);else document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(box)});var L=[];
