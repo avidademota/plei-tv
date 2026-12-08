@@ -1399,5 +1399,9 @@ html,body{background:#000!important;overflow:hidden!important;margin:0}
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')chk()});
 })();
 </script>
+<script>
+/* mostra no canto qual casca está instalada (ajuda a saber se a TV pegou a versão nova) */
+setTimeout(function(){var w=document.querySelectorAll('#who *');for(var i=0;i<w.length;i++){var e=w[i];if(e.children.length===0&&/^Plei TV /.test(e.textContent)){var S=window.PLEI_SHELL;e.textContent+=' · casca '+(S?S.v+' ('+S.src+')':'1.1');break}}},1500);
+</script>
 </body>
 </html>
