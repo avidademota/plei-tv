@@ -768,34 +768,43 @@ function mix(a,b,t){var A=hx(a),B=hx(b);return 'rgb('+A.map(function(v,i){return
 function clamp(v){return v<0?0:v>1?1:v}
 function rr(e,x,y,w,h){e.setAttribute('x',x.toFixed(1));e.setAttribute('y',y.toFixed(1));e.setAttribute('width',w.toFixed(1));e.setAttribute('height',Math.max(w,h).toFixed(1));e.setAttribute('rx',(w/2).toFixed(1))}
 
-/* ---------- abertura: as barras viram P L E I e depois se recolhem no play (branco) ---------- */
+/* ---------- abertura: as barras viram P L E I e depois se recolhem no play (branco) ----------
+   Feita com blocos HTML animados por transform (Web Animations): roda na GPU, fora da linha principal,
+   então não engasga enquanto o app carrega por trás. Cada barra = tampa de cima + meio + tampa de baixo. */
 function intro(box,o){
-  o=o||{};var svg=box.querySelector('svg'),done=false,f=0,t0=0,cb=o.done||function(){};
+  o=o||{};var cb=o.done||function(){},done=false,anims=[];
   var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function layout(){
-    var w=box.clientWidth||innerWidth,h=box.clientHeight||innerHeight;svg.setAttribute('viewBox','0 0 '+w+' '+h);
-    var L=Math.min(w*.15,h*.105),ox=(w-L)/2,oy=(h-L)/2,k=L/2000;
-    function sq(p){return {x:ox+(p[0]-R)*k,y:oy+p[1]*k,w:W*k,h:(p[2]-p[1])*k}}
-    var wid=LET.map(function(l){return Math.max.apply(null,l.map(function(e){return e[0]+R}))-186.17}),gap=300,tot=wid.reduce(function(a,b){return a+b},0)+gap*3;
-    var kw=Math.min(w*.36/tot,h*.115/1689.28),wx=(w-tot*kw)/2,wy=(h-1689.28*kw)/2,acc=0;
-    var B=LET.map(function(l,i){var off=acc;acc+=wid[i]+gap;return l.map(function(e){return {x:wx+(off+e[0]-R-186.17)*kw,y:wy+(e[1]-155.11)*kw,w:W*kw,h:(e[2]-e[1])*kw}})});
-    return {A:LET.map(function(l,i){return l.map(function(){return sq(BASE[i])})}),B:B,C:LET.map(function(l,i){return l.map(function(){return sq(PLAY[i])})})};
-  }
-  svg.innerHTML='';var els=[];LET.forEach(function(l,i){l.forEach(function(_,j){var r=document.createElementNS(NS,'rect');r.setAttribute('data-i',i);r.setAttribute('data-j',j);svg.appendChild(r);els.push(r)})});
-  var S=layout(),T=[350,900,1400,1950],END=2400;
-  function paint(){els.forEach(function(e){var i=+e.getAttribute('data-i'),j=+e.getAttribute('data-j'),st=i*70;
-    var p1=ease(clamp((f-T[0]-st)/(T[1]-T[0]))),p2=ease(clamp((f-T[2]-st)/(T[3]-T[2]))),a=S.A[i][j],b=S.B[i][j],c=S.C[i][j];
-    if(p2>0)rr(e,lerp(b.x,c.x,p2),lerp(b.y,c.y,p2),lerp(b.w,c.w,p2),lerp(b.h,c.h,p2));else rr(e,lerp(a.x,b.x,p1),lerp(a.y,b.y,p1),lerp(a.w,b.w,p1),lerp(a.h,b.h,p1));
-    e.setAttribute('fill',o.colored?mix('#ffffff',COR[i],Math.max(p1,p2)):'#ffffff')})} // branco por padrão; colorido só se pedir
+  var old=box.querySelector('svg');if(old)old.remove();
+  var w=box.clientWidth||innerWidth,h=box.clientHeight||innerHeight;
+  var L=Math.min(w*.15,h*.105),ox=(w-L)/2,oy=(h-L)/2,k=L/2000;
+  function sq(p){return {x:ox+(p[0]-R)*k,y:oy+p[1]*k,w:W*k,h:(p[2]-p[1])*k}}
+  var wid=LET.map(function(l){return Math.max.apply(null,l.map(function(e){return e[0]+R}))-186.17}),gap=300,tot=wid.reduce(function(a,b){return a+b},0)+gap*3;
+  var kw=Math.min(w*.36/tot,h*.115/1689.28),wx=(w-tot*kw)/2,wy=(h-1689.28*kw)/2,acc=0;
+  var B=LET.map(function(l,i){var off=acc;acc+=wid[i]+gap;return l.map(function(e){return {x:wx+(off+e[0]-R-186.17)*kw,y:wy+(e[1]-155.11)*kw,w:W*kw,h:(e[2]-e[1])*kw}})});
+  var A=LET.map(function(l,i){return l.map(function(){return sq(BASE[i])})}),Cc=LET.map(function(l,i){return l.map(function(){return sq(PLAY[i])})});
+  var stage=document.createElement('div');stage.style.cssText='position:absolute;inset:0;overflow:hidden';box.appendChild(stage);
+  var END=2400,EZ='cubic-bezier(.65,0,.35,1)',BASEH=100;
+  function piece(css){var d=document.createElement('div');d.style.cssText='position:absolute;left:0;top:0;background:#fff;will-change:transform;transform-origin:0 0;'+css;stage.appendChild(d);return d}
+  LET.forEach(function(l,i){var st=i*70,T=[350+st,900+st,1400+st,1950+st];
+    l.forEach(function(_,j){var a=A[i][j],b=B[i][j],c=Cc[i][j],cw=a.w; // tampas com o diâmetro final de cada estado
+      function caps(r){return r} 
+      var top=piece('width:1px;height:1px;border-radius:50%'),bot=piece('width:1px;height:1px;border-radius:50%'),mid=piece('width:1px;height:'+BASEH+'px');
+      function tTop(r){return 'translate('+r.x.toFixed(2)+'px,'+r.y.toFixed(2)+'px) scale('+r.w.toFixed(2)+')'}
+      function tBot(r){return 'translate('+r.x.toFixed(2)+'px,'+(r.y+Math.max(r.h,r.w)-r.w).toFixed(2)+'px) scale('+r.w.toFixed(2)+')'}
+      function tMid(r){var hh=Math.max(0,r.h-r.w);return 'translate('+r.x.toFixed(2)+'px,'+(r.y+r.w/2).toFixed(2)+'px) scale('+r.w.toFixed(2)+','+(hh/BASEH).toFixed(4)+')'}
+      [[top,tTop],[bot,tBot],[mid,tMid]].forEach(function(pr){var el=pr[0],f=pr[1];
+        el.style.transform=f(a);
+        if(reduce)return;
+        anims.push(el.animate([
+          {transform:f(a),offset:0},{transform:f(a),offset:T[0]/END,easing:EZ},{transform:f(b),offset:T[1]/END},
+          {transform:f(b),offset:T[2]/END,easing:EZ},{transform:f(c),offset:Math.min(1,T[3]/END)},{transform:f(c),offset:1}],{duration:END,fill:'forwards'}))})})});
   function finish(){if(done)return;done=true;removeEventListener('keydown',skip,true);box.removeEventListener('pointerdown',skip);
     box.style.transition='opacity .35s';box.style.opacity='0';setTimeout(function(){box.remove();cb()},360)}
-  function skip(e){if(e&&e.preventDefault)e.preventDefault();if(e&&e.stopPropagation)e.stopPropagation();f=END;paint();finish()}
+  function skip(e){if(e&&e.preventDefault)e.preventDefault();if(e&&e.stopPropagation)e.stopPropagation();anims.forEach(function(a){try{a.finish()}catch(x){}});finish()}
   addEventListener('keydown',skip,true);box.addEventListener('pointerdown',skip);
-  addEventListener('resize',function(){if(!done){S=layout();paint()}});
-  if(reduce){f=END;paint();setTimeout(finish,500);return}
-  function fr(t){if(done)return;if(!t0)t0=t;f=Math.min(END,(t-t0)*(o.speed||1));paint();if(f<END)requestAnimationFrame(fr);else setTimeout(finish,120)}
-  paint();
-  function go(){setTimeout(function(){requestAnimationFrame(fr)},60)}
+  if(reduce||!anims.length){setTimeout(finish,600);return}
+  anims.forEach(function(a){a.pause()});
+  function go(){setTimeout(function(){anims.forEach(function(a){a.play()});anims[anims.length-1].onfinish=function(){setTimeout(finish,120)}},60)}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go,{once:true});else go();
 }
 
