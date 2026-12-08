@@ -110,11 +110,13 @@ window.addEventListener('pagehide',function(){mute(false)});window.addEventListe
 function applyProf(S,PROF){var P=window.__P;if(!P||!S.prof||!S.prof.id)return;var pid=S.prof.id,pf=(dv('profiles')||[]).filter(function(x){return x.id===pid})[0]||{},fv=dv('favs.'+pid)||{};
   var ix=function(sid){sid=Number(sid);for(var i=0;i<P.CH.length;i++){var v=P.CH[i].vers;if(v&&v.some(function(z){return Number(z.id)===sid}))return i}return -1};
   var pi=pf.pinned!=null?ix(pf.pinned):-1;S.chPin=pi>=0?pi:null;S.chFav=new Set((fv.live||[]).map(ix).filter(function(i){return i>=0}))}
+// ao apertar qualquer seta, o vídeo do destaque para na hora (a imagem nativa não acompanha a rolagem da página)
+document.addEventListener('keydown',function(e){if(cur&&cur.rect&&/^(ArrowUp|ArrowDown|ArrowLeft|ArrowRight)$/.test(e.key||'')||cur&&cur.rect&&[37,38,39,40].indexOf(e.keyCode)>=0)stop()},true);
 // o vídeo do destaque toca só quando o destaque está selecionado (igual ao protótipo)
 setInterval(function(){var P=window.__P;if(!P||!on)return;var h=document.querySelector('#app.on #v-home.on .hc.has-v.f');
   if(h){if(cur&&cur.rect)return;if(cur)return;var i=Number(h.dataset.live),c=P.CH[i];if(!c)return;var r=h.getBoundingClientRect();
     var k=window.innerWidth/1920,f=1/(k||1);stop();mute(true);open({el:h.querySelector('.hcv')||h,ch:c,q:P.qOf(i),u:urls(c,P.qOf(i)),k:0,idx:i,rect:[Math.round(r.left*f*k),Math.round(r.top*f*k),Math.round(r.width*f*k),Math.round(r.height*f*k)]})}
-  else if(cur&&cur.rect)stop()},700);
+  else if(cur&&cur.rect)stop()},1000);
 window.PleiLive={on:on,applyProf:applyProf,epgFor:epgFor,guide:guide,nxHtml:nxHtml,ch:function(){return on?cache.rows:null},cats:function(){if(!on)return null;var s={};cache.rows.forEach(function(r){s[r.cat]=1});return PCATS.map(function(c){return c.n}).concat(['Outros']).filter(function(n){return s[n]})},
   playIn:playIn,stop:stop,reset:function(){TR={idx:-1,set:{},at:0}},refresh:refresh};
 if(acc&&house)setTimeout(refresh,on?20000:500);
