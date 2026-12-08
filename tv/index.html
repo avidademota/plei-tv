@@ -93,7 +93,10 @@ function playIn(el,ch,q){if(!el||!ch||!ch.vers)return;var P=window.__P,idx=P&&P.
 document.addEventListener('visibilitychange',function(){if(document.visibilityState!=='visible')stop()});
 
 // ---------- programação (EPG curto do servidor da lista, igual ao celular) ----------
-var EPG={},Q=[],run=0;
+var EPG=(function(){var o=ld('plei.tv.epg')||{},n=Date.now()/1000,r={};Object.keys(o).forEach(function(k){var l=(o[k].list||[]).filter(function(x){return x.e>n});if(l.length)r[k]={at:o[k].at,list:l}});return r})(),Q=[],run=0,epgT=0;
+// a programação fica guardada na TV: ao abrir, aparece na hora e só o que venceu é buscado de novo
+function epgSave(){clearTimeout(epgT);epgT=setTimeout(function(){var n=Date.now()/1000,o={},ks=Object.keys(EPG).filter(function(k){return EPG[k].list&&EPG[k].list.length}).sort(function(a,b){return EPG[b].at-EPG[a].at}).slice(0,500);
+  ks.forEach(function(k){o[k]={at:EPG[k].at,list:EPG[k].list.filter(function(x){return x.e>n}).slice(0,6)}});if(!sv('plei.tv.epg',o)){try{localStorage.removeItem('plei.tv.code')}catch(e){}sv('plei.tv.epg',o)}},3000)}
 var b64=function(t){try{return decodeURIComponent(escape(atob(t||'')))}catch(e){return t||''}};
 function hm(t){var d=new Date(t*1000);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
 function esc(s){return String(s||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -107,12 +110,12 @@ function patch(i){var P=window.__P;if(!P)return;var c=P.CH[i];if(!c)return;apply
   document.querySelectorAll('.lc[data-live="'+i+'"]').forEach(function(b){var t=b.querySelector('b');if(t)t.textContent=c.now||'Ao vivo';var pb=b.querySelector('.pb i');if(pb)pb.style.width=(c.p*100)+'%'});
   document.querySelectorAll('.hc[data-live="'+i+'"] h2').forEach(function(t){t.textContent=c.now||c.name});
   var pl=P.S&&P.S.pl;if(pl&&pl.live===i){var zp=document.querySelector('#pl .zap p');if(zp)zp.textContent=c.now;var zb=document.querySelector('#pl .zap .zpb i');if(zb)zb.style.width=(c.p*100)+'%';var nx=document.querySelector('#pl .zap .nx');if(nx)nx.outerHTML=nxHtml(c)}}
-function pump(){while(run<4&&Q.length){(function(i){var P=window.__P,c=P&&P.CH[i];if(!c||!c.vers){return}var id=c.vers[0].id,e=EPG[id];
+function pump(){while(run<8&&Q.length){(function(i){var P=window.__P,c=P&&P.CH[i];if(!c||!c.vers){return}var id=c.vers[0].id,e=EPG[id];
     if(e&&(e.busy||(Date.now()-e.at<15*60000&&(!e.list.length||e.list[e.list.length-1].e>Date.now()/1000+600)))){patch(i);return}
     EPG[id]={at:Date.now(),list:e?e.list:[],busy:1};run++;
     api('get_short_epg&stream_id='+id+'&limit=6').then(function(r){EPG[id]={at:Date.now(),list:((r&&r.epg_listings)||[]).map(function(x){return {t:b64(x.title),s:Number(x.start_timestamp)||Date.parse(x.start+'Z')/1000,e:Number(x.stop_timestamp)||Date.parse(x.end+'Z')/1000}})}})
-      .catch(function(){EPG[id]={at:Date.now(),list:[]}}).then(function(){run--;patch(i);pump()})})(Q.shift())}}
-function epgFor(ids){ids.slice(0,80).reverse().forEach(function(i){var k=Q.indexOf(i);if(k>=0)Q.splice(k,1);Q.unshift(i)});pump()}
+      .catch(function(){EPG[id]={at:Date.now(),list:[]}}).then(function(){run--;patch(i);epgSave();pump()})})(Q.shift())}}
+function epgFor(ids){var P=window.__P;ids.slice(0,80).forEach(function(i){var c=P&&P.CH[i];if(c&&c.vers&&EPG[c.vers[0].id]&&EPG[c.vers[0].id].list)patch(i)});ids.slice(0,80).reverse().forEach(function(i){var k=Q.indexOf(i);if(k>=0)Q.splice(k,1);Q.unshift(i)});pump()}
 function guide(c){var o=nowOf(c);if(!o||(!o.cur&&!o.nx.length))return '<div class="gi now"><time>Agora</time>'+(EPG[c.vers[0].id]&&!EPG[c.vers[0].id].busy?'Sem programação para este canal':'Carregando a programação…')+'</div>';
   var h='';if(o.cur)h+='<div class="gi now"><time>Agora</time>'+esc(o.cur.t)+'</div>';o.nx.slice(0,o.cur?3:4).forEach(function(x){h+='<div class="gi"><time>'+hm(x.s)+'</time>'+esc(x.t)+'</div>'});return h}
 function nxHtml(c){var o=nowOf(c),x=o&&o.nx[0];return x?'<div class="nx">A seguir<br><b style="font-size:26px;color:#fff">'+esc(x.t)+' · '+hm(x.s)+'</b></div>':'<div class="nx"></div>'}
@@ -166,6 +169,7 @@ function order(CH,S){var pins=S.catPin||[],l=CH.slice();l.sort(function(a,b){var
 window.PleiLive={on:on,order:order,sday:function(){spLoad();return sday()},spLoaded:function(){return !!SPE.at},applyProf:applyProf,epgFor:epgFor,guide:guide,nxHtml:nxHtml,ch:function(){return on?cache.rows:null},cats:function(){if(!on)return null;var s={};cache.rows.forEach(function(r){s[r.cat]=1});return PCATS.map(function(c){return c.n}).concat(['Outros']).filter(function(n){return s[n]})},
   playIn:playIn,stop:stop,reset:function(){TR={idx:-1,set:{},at:0}},refresh:refresh};
 if(acc&&house)setTimeout(refresh,on?20000:500);
+if(on)setTimeout(function(){var P=window.__P;if(!P)return;var S=P.S||{},ids=[];if(S.chPin!=null)ids.push(S.chPin);if(S.chFav)S.chFav.forEach(function(i){ids.push(i)});for(var i=0;i<Math.min(80,P.CH.length);i++)ids.push(i);epgFor(ids)},2500);
 })();
 </script>
 <script>/* Plei TV: modo futebol de verdade (jogos dos canais da lista + football-data.org e API-Football, igual ao celular) */
@@ -302,7 +306,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 #who{background:radial-gradient(ellipse at 50% 0,#1a1530,#000 65%);text-align:center;padding-top:200px}
 .brand{display:inline-flex;align-items:center;gap:14px;font:800 44px/1 'Plus Jakarta Sans';letter-spacing:-.02em}
 .brand .bm{width:46px;height:46px;flex:none}
-#who .brand .wm{height:64px;width:auto;display:block}
+#who .brand{gap:16px}#who .brand .bmi{width:40px;height:40px;flex:none;display:block}#who .brand .wm{height:34px;width:auto;display:block}
 .str.f{transform:none!important;box-shadow:inset 0 0 0 3px #fff!important;border-radius:10px;position:relative;z-index:2}
 #intro{position:absolute;inset:0;z-index:9999;background:#000}#intro svg{width:100%;height:100%;display:block}
 .rlogo{position:absolute;left:43px;top:52px;width:48px;height:48px;z-index:21;color:#fff;pointer-events:none}.rlogo svg{width:100%;height:100%;overflow:visible}
@@ -333,7 +337,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .po .sn.dot{width:22px;height:22px;padding:0;border-radius:50%;box-shadow:0 0 0 4px rgb(0 0 0 / .55)}
 </style>
 <section class="layer on" id="who">
-  <div class="brand"><svg class="wm" viewBox="0 0 4775.9 1689.3" aria-label="Plei" role="img"><g fill="currentColor"><rect x="0.0" y="0.0" width="311.3" height="1689.3" rx="155.65"/><rect x="438.5" y="0.0" width="311.3" height="1267.3" rx="155.65"/><rect x="876.9" y="0.0" width="311.3" height="844.4" rx="155.65"/><rect x="1488.2" y="0.0" width="311.3" height="1689.3" rx="155.65"/><rect x="1926.7" y="1377.5" width="311.3" height="312.3" rx="155.65"/><rect x="2365.1" y="1377.5" width="311.3" height="312.3" rx="155.65"/><rect x="2976.4" y="0.0" width="311.3" height="1689.3" rx="155.65"/><rect x="3414.9" y="-0.0" width="311.3" height="312.3" rx="155.65"/><rect x="3414.9" y="688.7" width="311.3" height="312.3" rx="155.65"/><rect x="3414.9" y="1377.5" width="311.3" height="312.3" rx="155.65"/><rect x="3853.3" y="-0.0" width="311.3" height="312.3" rx="155.65"/><rect x="3853.3" y="1377.5" width="311.3" height="312.3" rx="155.65"/><rect x="4464.6" y="391.8" width="311.3" height="1297.5" rx="155.65"/><rect x="4464.6" y="-0.0" width="311.3" height="312.3" rx="155.65"/></g></svg></div>
+  <div class="brand"><svg class="bmi" viewBox="0 0 2000 2000" aria-hidden="true"><g fill="currentColor"><rect x="186.67" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="625.12" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1063.58" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1502.03" y="155.11" width="311.3" height="1689.28" rx="155.65"/></g></svg><svg class="wm" viewBox="0 0 4775.9 1689.3" aria-label="Plei" role="img"><g fill="currentColor"><rect x="0.0" y="0.0" width="311.3" height="1689.3" rx="155.65"/><rect x="438.5" y="0.0" width="311.3" height="1267.3" rx="155.65"/><rect x="876.9" y="0.0" width="311.3" height="844.4" rx="155.65"/><rect x="1488.2" y="0.0" width="311.3" height="1689.3" rx="155.65"/><rect x="1926.7" y="1377.5" width="311.3" height="312.3" rx="155.65"/><rect x="2365.1" y="1377.5" width="311.3" height="312.3" rx="155.65"/><rect x="2976.4" y="0.0" width="311.3" height="1689.3" rx="155.65"/><rect x="3414.9" y="-0.0" width="311.3" height="312.3" rx="155.65"/><rect x="3414.9" y="688.7" width="311.3" height="312.3" rx="155.65"/><rect x="3414.9" y="1377.5" width="311.3" height="312.3" rx="155.65"/><rect x="3853.3" y="-0.0" width="311.3" height="312.3" rx="155.65"/><rect x="3853.3" y="1377.5" width="311.3" height="312.3" rx="155.65"/><rect x="4464.6" y="391.8" width="311.3" height="1297.5" rx="155.65"/><rect x="4464.6" y="-0.0" width="311.3" height="312.3" rx="155.65"/></g></svg></div>
   <h2>Quem vai assistir?</h2>
   <div class="profs" id="profs"></div>
   <p class="who-hint">Plei TV 2.5.0</p>
