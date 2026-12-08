@@ -1345,5 +1345,49 @@ html,body{background:#000!important;overflow:hidden!important;margin:0}
   setInterval(vg,1500);
 })();
 </script>
+<style id="pair-real">
+/* o QR fica escondido até o celular saber abrir o link dele */
+#pair .qr{display:none!important}
+#pair.on{grid-template-columns:1fr!important}
+.pair-st.ok i{background:#22C55E;animation:none}.pair-st.bad i{background:#FF4D6A}
+</style>
+<script>
+/* Plei TV: pareamento de verdade, usando a tela "Ligue esta TV à sua casa" do protótipo.
+   A TV mostra um código de 6 letras; no celular, Perfil › Sincronizar aparelhos › Ligar uma TV. */
+(function(){
+  function ld(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+  function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+  var SB=ld('plei.tv.sb'),pin='',born=0,busy=false,done=false;
+  function q(s){return document.querySelector(s)}
+  function st(t,c){var e=q('#pair .pair-st');if(!e)return;e.className='pair-st'+(c?' '+c:'');e.innerHTML='<i></i>'+t}
+  function rpc(fn,body){var h={'Content-Type':'application/json',apikey:SB.key};if(SB.key.indexOf('sb_')!==0)h.Authorization='Bearer '+SB.key;
+    return fetch(SB.url.replace(/\/+$/,'').replace(/\/rest\/v1$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:h,body:JSON.stringify(body)}).then(function(r){return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null}catch(e){}
+      if(!r.ok)throw new Error((j&&(j.message||j.hint))||('HTTP '+r.status));return j})})}
+  // o banco pede 8 letras: as 6 da tela + um final fixo que o celular também acrescenta
+  var PAD='PL';
+  function gen(){var a='ABCDEFGHJKMNPQRSTUVWXYZ23456789',s='',b=new Uint8Array(6);crypto.getRandomValues(b);for(var i=0;i<6;i++)s+=a[b[i]%a.length];return s}
+  function drawPin(){var c=q('#pair .code');if(!c)return;c.innerHTML=pin.split('').map(function(x,i){return (i===3?'<em>–</em>':'')+'<span>'+x+'</span>'}).join('')}
+  function newPin(){pin=gen();born=Date.now();drawPin();st('Esperando o celular… o código vale por 10 minutos')}
+  function pull(){var H=ld('plei.tv.house');if(!H||!SB)return Promise.reject(new Error('sem casa'));
+    return rpc('plei_get',{p_house:H.id,p_secret:H.secret,p_since:'1970-01-01T00:00:00Z'}).then(function(rows){(rows||[]).forEach(function(r){sv('plei.tv.d.'+r.key,r.data)});sv('plei.tv.pulled',Date.now());return rows||[]})}
+  window.PleiTV={rpc:rpc,pull:pull,house:function(){return ld('plei.tv.house')},data:function(k){var d=ld('plei.tv.d.'+k);return d&&d.v!==undefined?d.v:d}};
+  function onPair(){var e=q('#pair');return !!(e&&e.classList.contains('on'))}
+  function tick(){if(!onPair()||busy||done)return;if(!pin||Date.now()-born>9.5*60000){newPin();return}
+    if(!SB||!SB.url||!SB.key){st('Falta o acesso ao Supabase: preencha o config.js no PC e rode o instalar.bat de novo','bad');return}
+    busy=true;rpc('plei_pair_take',{p_pin:pin+PAD}).then(function(r){busy=false;var x=r&&r[0];if(!x)return;done=true;
+      sv('plei.tv.house',{id:x.house,secret:x.secret});st('Celular conectado. Trazendo a lista e os perfis…','ok');
+      return pull().then(function(){var acc=window.PleiTV.data('acc'),pf=window.PleiTV.data('profiles')||[];
+        st('TV ligada à casa · lista '+(acc&&acc.host?String(acc.host).replace(/^https?:\/\//,''):'não encontrada')+' · perfis: '+(pf.map(function(p){return p.name}).join(', ')||'nenhum'),'ok');
+        setTimeout(function(){if(onPair()){layer('who');try{drawWho();setF(q('#profs [data-f]'))}catch(e){}}},6000)})})
+    .catch(function(e){busy=false;st('Sem resposta do Supabase ('+(e.message||e)+'). Tentando de novo…','bad')})}
+  setInterval(tick,3000);
+  // TV ainda sem casa: abre direto na tela de ligar
+  // TV ainda sem casa: quando a abertura termina e chega em "Quem vai assistir?", vai direto para a tela de ligar (uma vez)
+  var t0=Date.now();function boot(){if(ld('plei.tv.house')){pull().catch(function(){});return}
+    var w=q('#who');if(typeof layer==='function'&&w&&w.classList.contains('on')){layer('pair');try{setF(q('#pair [data-f]'))}catch(e){}newPin();return}
+    if(Date.now()-t0<20000)setTimeout(boot,300)}
+  boot();
+})();
+</script>
 </body>
 </html>
