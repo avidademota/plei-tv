@@ -1,6 +1,83 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<style id="avp-css">html.avp,html.avp body,html.avp #stage,html.avp #pl,html.avp #pl .vid,html.avp .layer#pl{background:transparent!important}#pl .vid object,#pl .vid video.real{position:absolute;inset:0;width:100%;height:100%}</style>
+<script>/* Plei TV: canais ao vivo de verdade (lista do celular) e player da Samsung (AVPlay) */
+(function(){
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+
+const PCATS=[{id:'abertos',n:'Abertos'},{id:'noticias',n:'Notícias'},{id:'esportes',n:'Esportes'},{id:'filmes',n:'Filmes e séries'},{id:'infantil',n:'Infantil'},{id:'docs',n:'Documentários'},{id:'musica',n:'Música'},{id:'h24',n:'24h'},{id:'realitys',n:'Realitys'},{id:'religiosos',n:'Religiosos'},{id:'outros',n:'Outros'}];
+
+const PC_RX=[
+  ['h24',/\b24 ?(h|hs|hrs|horas)\b|24\/7/i],
+  ['realitys',/a fazenda|\bbbb\b|big brother|reality|power couple|ilha record|casa do patr[aã]o|estrela da casa|de f[eé]rias com o ex|no limite|the voice|masterchef|lov(e)? island|casamento [àa]s cegas|ppv.*(fazenda|bbb)/i],
+  ['religiosos',/religi|gospel|evang[eé]l|cat[oó]lic|igreja|aparecida|can[cç][aã]o nova|rede vida|s[eé]culo 21|\brit\b|rede internacional de tv|novo tempo|evangelizar|rede super|boas novas|pai eterno|tv universal|iurd|igreja mundial|rede mundial|tv nazar[eé]|imaculada|shalom|rede g[eê]nesis|tv g[eê]nesis|plenitude|ewtn|\btbn\b|daystar|god ?tv|hope channel|b[ií]blia|b[ií]blic|\bf[eé] ?tv\b|adventist|rede aleluia|tv mundial|crist[aã]|missionar|ora[cç][aã]o/i],
+  ['infantil',/infantil|kids|crian|desenho|cartoon|nick|gloob|baby|disney ?(junior|jr|channel)|discovery k|zoomoo|tooncast|boomerang|play ?kids/i],
+  ['noticias',/not[ií]cia|news|jornal|cnn|globo ?news|band ?news|record ?news|jovem ?pan|bloomberg|euronews|cnbc|al jazeera/i],
+  ['esportes',/esporte|sport|futebol|jogos|⚽|premiere|espn|combate|ppv|nba|nfl|ufc|dazn|f1|formula|copa|libertadores|paulist|brasileir|champions|premier league|la liga|bundesliga|serie a|golf|t[eê]nis|v[oô]lei|nosso futebol|canal goat|caz[eé] ?tv|\bcaz[eé]\b|prime ?video|amazon ?prime|amazon|disney ?\+|disney plus|\bmlb\b|nhl|campeonato|furac[aã]o|sportv|band ?sports|tnt sports|fight|luta|boxe/i],
+  ['docs',/document|discovery|history|hist[oó]ria|nat ?geo|national geographic|animal planet|investigation|curiosidade|smithsonian|a ?& ?e\b|food network|hgtv|tlc|home ?& ?health/i],
+  ['musica',/m[uú]sica|music|mtv|vh1|\bbis\b|multishow|r[aá]dio|clipe|trace|kiss/i],
+  ['filmes',/filme|s[eé]rie|cinema|telecine|\bhbo|\bmax\b|megapix|paramount|warner|\btnt\b|space|axn|universal|sony|\bfx\b|amc|star ?channel|studio|tcm|novela|cine|prime ?box|canal brasil|lifetime|comedy|adult swim|e!|sundance|film/i],
+  ['abertos',/abert|globo|sbt|record|\bband\b|bandeirantes|rede ?tv|cultura|tv brasil|regional|local|nacional|estadua|tv gazeta|\bres?\b|tv \w+/i]];
+const pcatOf=(chName,catName)=>{for(const [id,rx] of PC_RX.slice(0,8))if(rx.test(chName))return id;for(const [id,rx] of PC_RX)if(rx.test(catName))return id;for(const [id,rx] of PC_RX.slice(8))if(rx.test(chName))return id;return 'outros'};
+
+const QRX=/[\s\-|]*[\[(]?(\b(fhd|full ?hd|uhd|4k|hd|sd|hevc|h\.?265|1080p?|720p?|60fps|alt(ernativo)?\s*\d*|backup|op[cç][aã]o\s*\d)\b|[¹²³⁴⁵⁶⁷⁸⁹])[\])]?/gi;
+
+const QORD=['4K','UHD','FHD','HD','H265','Padrão','SD'];
+
+const qBase=q=>String(q).replace(/[¹²³⁴⁵⁶⁷⁸⁹]|\s\d+$/g,'');
+
+function ld(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+function dv(k){var d=ld('plei.tv.d.'+k);return d&&d.v!==undefined?d.v:null}
+var acc=dv('acc'),house=ld('plei.tv.house'),cache=ld('plei.tv.live');
+if(cache&&acc&&(cache.host!==acc.host||cache.user!==acc.user))cache=null;
+var hue=function(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%360;return h};
+function build(cats,streams){var cn={};cats.forEach(function(x){cn[String(x.category_id)]=x.category_name||''});var m=new Map();
+  streams.forEach(function(x){var n=x.name||'';var base=n.replace(QRX,' ').replace(/\s+/g,' ').trim()||n,pc=pcatOf(n,cn[String(x.category_id)]||''),k=pc+'|'+norm(base);
+    var q=((n.match(/\b(fhd|full ?hd|uhd|4k|hd|sd|h\.?265|hevc)\b/i)||[])[1]||'').toUpperCase().replace(/FULL ?HD/,'FHD').replace(/H\.?265|HEVC/,'H265');
+    var sup=(n.match(/[¹²³⁴⁵⁶⁷⁸⁹]/)||[])[0],alt=!!sup||/\balt(ernativo)?\b|backup|op[cç][aã]o\s*\d/i.test(n);if(alt)q=(q||'Padrão')+(sup||'²');
+    var g=m.get(k);if(!g){g={k:k,base:base,c:pc,vers:[]};m.set(k,g)}g.vers.push({q:q||'Padrão',id:x.stream_id,num:Number(x.num)||0,img:x.stream_icon||'',alt:alt})});
+  var rows=[];m.forEach(function(g){var r=function(x){var i=QORD.indexOf(qBase(x));return i<0?9:i};
+    g.vers.sort(function(a,b){return r(a.q)-r(b.q)||(a.alt-b.alt)||String(a.q).localeCompare(String(b.q))});var seen={};g.vers.forEach(function(v){seen[v.q]=(seen[v.q]||0)+1;if(seen[v.q]>1)v.q+=' '+seen[v.q]});
+    var lab=(PCATS.filter(function(c){return c.id===g.c})[0]||{n:'Outros'}).n,num=Math.min.apply(null,g.vers.map(function(v){return v.num||99999}));
+    rows.push({n:num===99999?0:num,name:g.base,h:hue(g.base),cat:lab,now:'',p:0,vers:g.vers.map(function(v){return {q:v.q,id:v.id}}),img:(g.vers.filter(function(v){return v.img})[0]||{}).img||''})});
+  rows.sort(function(a,b){return (a.n||99999)-(b.n||99999)||a.name.localeCompare(b.name)});return rows}
+function api(action){return fetch(acc.host.replace(/\/+$/,'')+'/player_api.php?username='+encodeURIComponent(acc.user)+'&password='+encodeURIComponent(acc.pass)+(action?'&action='+action:'')).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}
+function refresh(){if(!acc||!house)return;Promise.all([api(''),api('get_live_categories'),api('get_live_streams')]).then(function(a){var rows=build(a[1]||[],a[2]||[]);if(!rows.length)return;
+  var fmts=((a[0]||{}).user_info||{}).allowed_output_formats||[];var first=!cache;cache={host:acc.host,user:acc.user,at:Date.now(),fmts:fmts,rows:rows};
+  if(!sv('plei.tv.live',cache)){try{localStorage.removeItem('plei.tv.code')}catch(e){}sv('plei.tv.live',cache)}
+  if(first)location.reload()}).catch(function(e){window.PleiLiveErr=String(e&&e.message||e)})}
+var on=!!(acc&&house&&cache&&cache.rows&&cache.rows.length);
+// ---------- player ----------
+var cur=null,wd=0,bufT=0;
+function urls(ch,q){var v=(ch.vers.filter(function(x){return x.q===q})[0])||ch.vers[0],f=(cache&&cache.fmts)||[],b=acc.host.replace(/\/+$/,'')+'/live/'+encodeURIComponent(acc.user)+'/'+encodeURIComponent(acc.pass)+'/'+v.id;
+  return (f.indexOf('m3u8')>=0?['m3u8','ts']:['ts','m3u8']).map(function(x){return b+'.'+x})}
+function av(){return window.webapis&&webapis.avplay}
+function stop(){clearTimeout(bufT);clearInterval(wd);document.documentElement.classList.remove('avp');var p=av();if(p){try{p.stop()}catch(e){}try{p.close()}catch(e){}}
+  var v=document.querySelector('#pl video.real');if(v){try{v.pause()}catch(e){}v.removeAttribute('src');try{v.load()}catch(e){}}cur=null}
+function fail(){if(!cur)return;var c=cur;if(c.k+1<c.u.length){c.k++;open(c);return}stop();var P=window.__P;if(!P)return;
+  setTimeout(function(){if(P.failNow&&P.failNow(c.idx))return;if(P.noSignal)P.noSignal()},50)}
+function open(c){cur=c;clearTimeout(bufT);var url=c.u[c.k],p=av();
+  if(p){document.documentElement.classList.add('avp');if(!c.el.querySelector('object'))c.el.innerHTML='<object type="application/avplayer"></object>';
+    try{p.stop()}catch(e){}try{p.close()}catch(e){}
+    try{p.open(url);p.setDisplayRect(0,0,1920,1080);try{p.setDisplayMethod('PLAYER_DISPLAY_MODE_FULL_SCREEN')}catch(e){}
+      p.setListener({onbufferingstart:function(){clearTimeout(bufT);bufT=setTimeout(function(){if(cur===c)fail()},12000)},onbufferingcomplete:function(){clearTimeout(bufT)},
+        onerror:function(){if(cur===c)fail()},onstreamcompleted:function(){if(cur===c)fail()}});
+      bufT=setTimeout(function(){if(cur===c)fail()},15000);
+      p.prepareAsync(function(){clearTimeout(bufT);if(cur!==c)return;try{p.play()}catch(e){fail()}},function(){if(cur===c)fail()})}catch(e){fail()}
+    return}
+  // navegador (teste fora da TV)
+  var v=c.el.querySelector('video.real');if(!v){c.el.innerHTML='<video class="real" autoplay playsinline></video>';v=c.el.querySelector('video.real')}
+  v.onerror=function(){if(cur===c)fail()};v.src=url;var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}
+function playIn(el,ch,q){if(!el||!ch||!ch.vers)return;var P=window.__P;stop();open({el:el,ch:ch,u:urls(ch,q),k:0,idx:P&&P.CH?P.CH.indexOf(ch):-1})}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState!=='visible')stop()});
+window.PleiLive={on:on,ch:function(){return on?cache.rows:null},cats:function(){if(!on)return null;var s={};cache.rows.forEach(function(r){s[r.cat]=1});return PCATS.map(function(c){return c.n}).concat(['Outros']).filter(function(n){return s[n]})},
+  playIn:playIn,stop:stop,refresh:refresh};
+if(acc&&house)setTimeout(refresh,on?20000:500);
+})();
+</script>
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Plei TV — protótipo</title>
@@ -18,7 +95,7 @@ html,body{background:#050507;color:var(--tx);font:16px/1.5 'Plus Jakarta Sans',s
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-</head>
+<style>.pvlogo{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);max-width:34%;max-height:44%;object-fit:contain}</style></head>
 <body>
 <style>
 .page{max-width:1500px;margin:0 auto;padding:18px max(3vw,12px) 40px}
@@ -881,7 +958,7 @@ const T=[
  ['s9','series','Crônicas do Recife',2024,'3 temporadas','Drama',14,93,'8,6',82,'Uma família de músicos atravessa três décadas da cidade, do frevo ao manguebeat.']
 ].map(([id,k,t,y,d,g,ci,rt,im,mc,syn])=>({id,k,t,y,d,g,ci,rt,im,mc,syn,h:hue(t)}));
 const byId=id=>T.find(x=>x.id===id);
-const CH=['Rede Aurora','TV Horizonte','Canal Paulista','Rede Litoral','TV Cerrado','Agora News','Esporte Mais','Arena 2','Cine Max','Kids Play','Música Já','Doc Mundo'].map((n,i)=>({n:i+2+(i>4?10:0),name:n,h:hue(n),cat:i===5?'Notícias':i===6||i===7?'Esportes':i===8?'Filmes':i===9?'Infantil':'Abertos',now:['Arsenal x Manchester City · Premier League','Peñarol x Flamengo · Libertadores','Programa de Auditório','Sevilla x Barcelona · La Liga','Novela das Seis','Jornal da Noite','Mesa Redonda','NBA: Celtics x Lakers','Sessão da Tarde: Corrida Noturna','Desenhos da Manhã','Clipes Brasil','Planeta Azul'][i],p:[.62,.35,.8,.2,.5,.71,.15,.44,.9,.3,.55,.66][i]}));
+const CH=(window.PleiLive&&PleiLive.ch())||['Rede Aurora','TV Horizonte','Canal Paulista','Rede Litoral','TV Cerrado','Agora News','Esporte Mais','Arena 2','Cine Max','Kids Play','Música Já','Doc Mundo'].map((n,i)=>({n:i+2+(i>4?10:0),name:n,h:hue(n),cat:i===5?'Notícias':i===6||i===7?'Esportes':i===8?'Filmes':i===9?'Infantil':'Abertos',now:['Arsenal x Manchester City · Premier League','Peñarol x Flamengo · Libertadores','Programa de Auditório','Sevilla x Barcelona · La Liga','Novela das Seis','Jornal da Noite','Mesa Redonda','NBA: Celtics x Lakers','Sessão da Tarde: Corrida Noturna','Desenhos da Manhã','Clipes Brasil','Planeta Azul'][i],p:[.62,.35,.8,.2,.5,.71,.15,.44,.9,.3,.55,.66][i]}));
 const PROF=(function(){try{var d=JSON.parse(localStorage.getItem('plei.tv.d.profiles')||'null'),v=d&&d.v;if(v&&v.length)return v.map(function(p){return {n:p.name||'Perfil',c:p.color||'#6A58F5',pin:p.pin||'',img:p.photo||'',kids:!!p.kids,id:p.id}})}catch(e){}return [{n:'Rodrigo',c:'#6A58F5'},{n:'Ana',c:'#2ED3B7'},{n:'Infantil',c:'#E9A93A'}]})();
 const S={layer:'who',view:'home',prof:null,hero:T[1],seen:{s3:{like:true},m5:{like:false}},fav:new Set(['m1','m5','m9','m3','s2','s1','s9','s5']),ch:0,cat:'Todos',q:'',back:[],det:null,season:1};
 // ---------- foco e navegação espacial ----------
@@ -922,7 +999,7 @@ function move(dir){const L=focusables();if(!F||!L.includes(F)){setF(L[0]);return
 const scale=()=>Number($('#stage').dataset.k||1);
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1800)}
 // ---------- telas ----------
-function layer(n){$$('.layer').forEach(l=>l.classList.toggle('on',l.id===n));S.layer=n;if(F)F.classList.remove('f');F=null}
+function layer(n){if(n!=='pl'&&window.PleiLive)PleiLive.stop();$$('.layer').forEach(l=>l.classList.toggle('on',l.id===n));S.layer=n;if(F)F.classList.remove('f');F=null}
 function drawWho(){$('#profs').innerHTML=PROF.map((p,i)=>`<button class="pc" data-f data-prof="${i}" style="--c:${p.c}" aria-label="${esc(p.n)}${p.pin?', protegido por PIN':''}"><span class="avw"><span class="av"${p.img?` style="background:center/cover no-repeat url('${p.img}')"`:''}>${p.img?'':esc(p.n[0])}</span>${p.pin?`<span class="lk">${ic('lock',26)}</span>`:''}</span>${esc(p.n)}</button>`).join('')+`<button class="pc" data-f data-go="pair" style="--c:#2b2b36"><span class="av add">${ic('link',80)}</span>Ligar à casa</button>`;layer('who');setF($('#profs .pc'))}
 let pinS='',pinP=null;
 function drawPin(i){pinP=i;pinS='';const p=PROF[i];$('#pin').innerHTML=`<div class="av" style="--c:${p.c}">${esc(p.n[0])}</div><h2>Digite o PIN de ${esc(p.n)}</h2><p>Use as setas e o OK, ou os números do 123</p><div class="dots" id="pdots">${'<i></i>'.repeat(4)}</div>
@@ -962,7 +1039,7 @@ const hIc=t=>t==='Premiados'||(S.view==='awards'&&/^Destaques/.test(t))?`<img cl
 const xrow=l=>l.map((o,i)=>{const x=o.x||o,lab=o.tag||'',tc=o.tc||'';return `<button class="xc ${i===0?'x':''}" data-f data-open="${x.id}" data-hero="${x.id}" style="--h:${x.h};--k:${x.k==='movie'?'var(--mv)':'var(--se)'}">${lab?`<span class="tag ${tc}">${esc(lab)}</span>`:''}<span class="kind"><i></i>${lab?esc(lab):(x.k==='movie'?'Filme':'Série')+' · '+x.y}</span><span class="xp">${esc(x.t)}</span><span class="xi"><b>${esc(x.t)}</b><small>${ci(x.ci,'sm')}${esc(x.g)} · ${esc(x.d)} · IMDb ${x.im}</small><p>${esc(x.syn)}</p></span></button>`}).join('');
 const row=(t,body,cls='',sub='')=>`<section class="row ${cls}"><h3>${hIc(t)}${t}${sub?`<small>${sub}</small>`:''}</h3><div class="strip">${body}</div></section>`;
 // ---------- primeiro impacto: carrossel ----------
-const HS=()=>{const b=[{live:0},{id:'m2'},{id:'s3'},{live:6},{id:'m1'},{id:'s1'}];return S.chPin==null?b:[{live:S.chPin,pin:1},...b.filter(o=>o.live!==S.chPin)]};
+const HS=()=>{const b=[{live:0},{id:'m2'},{id:'s3'},{live:6},{id:'m1'},{id:'s1'}].filter(o=>o.live===undefined||CH[o.live]);return S.chPin==null?b:[{live:S.chPin,pin:1},...b.filter(o=>o.live!==S.chPin)]};
 let hcI=0,hcT=null;
 function hcHtml(o,i){if(o.live!==undefined){const c=CH[o.live];return `<button class="hc ${i===hcI?'cur':''} ${o.pin?'has-v':''}" data-f data-hc="${i}" data-live="${o.live}" style="--h:${c.h}">${o.pin?tvV(o.live*9):''}<span class="live"><i></i>${o.pin?'FIXADO · ':''}AO VIVO · ${c.n} ${esc(c.name)}</span><h2>${esc(c.now.split(' · ')[0])}</h2><div class="meta"><span>${esc(c.now.split(' · ')[1]||'Ao vivo agora')}</span></div><div class="lpb"><i style="width:${c.p*100}%"></i></div><div class="hint"><span><b>OK</b>Assistir agora</span></div></button>`}
   const x=byId(o.id);return `<button class="hc ${i===hcI?'cur':''}" data-f data-hc="${i}" data-open="${x.id}" style="--h:${x.h}"><span class="kind" style="--k:${x.k==='movie'?'var(--mv)':'var(--se)'}"><i></i>${x.k==='movie'?'Filme':'Série'} · Em alta</span><h2>${esc(x.t)}</h2><div class="meta">${ci(x.ci)}<span>${x.y} · ${esc(x.d)} · ${esc(x.g)}</span>${rates(x)}</div><p class="syn">${esc(x.syn)}</p><div class="hint"><span><b>OK</b>Ver detalhes</span><span><b>▶︎❚❚</b>Assistir direto</span></div></button>`}
@@ -1053,7 +1130,7 @@ function drawHome(){const x=S.hero,unseen=T.filter(z=>!S.seen[z.id]);
   <div class="totop-w"><button class="totop" data-f data-top><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Voltar ao topo</button></div></div>`;
   $('#homeIn').dataset.y=0;$('#homeIn').style.transform=''}
 function chList(){return S.sport?CH.filter(c=>c.cat==='Esportes'||/x |League|Liga|NBA|Libertadores/.test(c.now)).filter(c=>!S.liga||c.now.includes(S.liga)):CH.filter(c=>S.cat==='Todos'||c.cat===S.cat)}
-const LCATS=['Abertos','Esportes','Notícias','Filmes','Infantil'],LIGAS=["Brasileirão", "Copa do Brasil", "Supercopa do Brasil", "Paulistão", "Libertadores", "Sul-Americana", "Recopa Sul-Americana", "Champions League", "Europa League", "Conference League", "Mundial de Clubes", "Premier League", "La Liga", "Serie A", "Bundesliga", "Ligue 1", "Liga Portugal", "Eredivisie"];
+const LCATS=(window.PleiLive&&PleiLive.cats())||['Abertos','Esportes','Notícias','Filmes','Infantil'],LIGAS=["Brasileirão", "Copa do Brasil", "Supercopa do Brasil", "Paulistão", "Libertadores", "Sul-Americana", "Recopa Sul-Americana", "Champions League", "Europa League", "Conference League", "Mundial de Clubes", "Premier League", "La Liga", "Serie A", "Bundesliga", "Ligue 1", "Liga Portugal", "Eredivisie"];
 S.catPin=S.catPin||[];S.catEdit=false;S.sport=false;S.liga='';
 // ---------- modo futebol: jogos ao vivo e próximos no lugar dos canais; campeonatos no lugar da programação ----------
 const GAMES=[{h:'Bayern',a:'Leverkusen',lg:'Bundesliga',st:'live',ini:'14:30',ch:6},{h:'Benfica',a:'Porto',lg:'Liga Portugal',st:'live',ini:'17:30',ch:7},{h:'Inter',a:'Napoli',lg:'Serie A',st:'next',at:'Hoje · 16:45',ch:3},{h:'PSG',a:'Lyon',lg:'Ligue 1',st:'next',at:'Hoje · 17:00',ch:0},{h:'Real Madrid',a:'Liverpool',lg:'Champions League',st:'next',at:'Terça · 17:00',ch:0},{h:'Ajax',a:'Feyenoord',lg:'Eredivisie',st:'next',at:'Domingo · 12:30',ch:6},{h:'Palmeiras',a:'São Paulo',lg:'Paulistão',st:'next',at:'Domingo · 16:00',ch:7},{h:'Flamengo',a:'Palmeiras',lg:'Brasileirão',st:'live',ini:'16:00',ch:7},{h:'Arsenal',a:'Manchester City',lg:'Premier League',st:'live',ini:'16:30',ch:0},{h:'Peñarol',a:'Flamengo',lg:'Libertadores',st:'live',ini:'19:00',ch:1},
@@ -1117,9 +1194,9 @@ function drawLive(){document.documentElement.classList.toggle('fut-on',S.sport);
   let sb=$('#stb');if(!sb){sb=document.createElement('div');sb.id='stb';$('#v-live .guide').before(sb)}sb.innerHTML=S.sport?stBtnHtml():'';
   if(S.sport){const L=gList();if(!L.some(g=>g.i===S.gm)&&L[0])S.gm=L[0].i;$('#chl').innerHTML=S.stand?standHtml():gamesHtml();futPv();champsHtml();return}
   $('#chl').innerHTML=chList().map(c=>{const i=CH.indexOf(c);return `<button class="ch ${S.ch===i?'cur':''}" data-f data-chi="${i}" data-live="${i}" style="--h:${c.h}"><span class="n">${c.n}</span><span class="lg">${esc(c.name.split(' ').map(w=>w[0]).join('').slice(0,2))}</span><span><b>${esc(c.name)}</b><small>${esc(c.now)}</small><span class="pb"><i style="width:${c.p*100}%"></i></span></span></button>`}).join('');drawPv()}
-function drawPv(){const c=CH[S.ch];$('#pv').style.setProperty('--h',c.h);$('#pv').innerHTML=`${tvV(S.ch*9)}<span class="lv"><i></i>Ao vivo · FHD</span><div class="inf"><b><em>${c.n}</em>${esc(c.name)}</b><p>${esc(c.now)}</p><div class="pb"><i style="width:${c.p*100}%"></i></div></div>`;
+function drawPv(){const c=CH[S.ch];$('#pv').style.setProperty('--h',c.h);$('#pv').innerHTML=`${window.PleiLive&&PleiLive.on?(c.img?`<img class="pvlogo" src="${c.img}" alt="">`:''):tvV(S.ch*9)}<span class="lv"><i></i>Ao vivo · FHD</span><div class="inf"><b><em>${c.n}</em>${esc(c.name)}</b><p>${esc(c.now)}</p><div class="pb"><i style="width:${c.p*100}%"></i></div></div>`;
   $('#gdT').textContent=`Programação · ${c.n} ${c.name}`;const hrs=['20:00','21:30','22:15','23:40'],nx=['Pós-jogo','Jornal da Noite','Filme: Noites de Neon','Madrugada Esportiva'];
-  $('#gl').innerHTML=hrs.map((h,i)=>`<div class="gi ${i===0?'now':''}"><time>${i===0?'Agora':h}</time>${esc(i===0?c.now.split(' · ')[0]:nx[i])}</div>`).join('');
+  $('#gl').innerHTML=window.PleiLive&&PleiLive.on?'<div class="gi now"><time>Agora</time>Ao vivo · a programação chega numa próxima versão</div>':hrs.map((h,i)=>`<div class="gi ${i===0?'now':''}"><time>${i===0?'Agora':h}</time>${esc(i===0?c.now.split(' · ')[0]:nx[i])}</div>`).join('');
   $$('#chl .ch').forEach(b=>b.classList.toggle('cur',Number(b.dataset.chi)===S.ch));tvVSeek($('#pv'))}
 function drawGrid(k){if(k==='newall'){$('#gridIn').innerHTML=`<h2>Novos episódios</h2><div class="grid">${newEp().map(([id,t])=>po(byId(id),t,'nw')).join('')}</div>`;$('#gridIn').dataset.y=0;$('#gridIn').style.transform='';return}
   if(k==='serall'){$('#gridIn').innerHTML=`<h2>Sugestões para você</h2><div class="grid">${sugOf('series').map(x=>po(x)).join('')}</div>`;$('#gridIn').dataset.y=0;$('#gridIn').style.transform='';return}
@@ -1156,7 +1233,7 @@ let hideT;
 function openPl(o){S.pl=o;S.backL=S.layer;layer('pl');drawPl()}
 S.chFav=S.chFav||new Set();S.chPin=S.chPin??null;
 // qualidades do canal (como no app): abre na que você escolheu por último nesse canal; se nunca escolheu, FHD, depois HD
-const chQs=i=>CH[i].cat==='Esportes'?['4K','FHD','FHD²','HD','HD²','SD']:i%3===0?['FHD','HD','SD']:['FHD','HD'];
+const chQs=i=>CH[i].vers?CH[i].vers.map(v=>v.q):CH[i].cat==='Esportes'?['4K','FHD','FHD²','HD','HD²','SD']:i%3===0?['FHD','HD','SD']:['FHD','HD'];
 S.chQ=S.chQ||{};const qOf=i=>S.chQ[i]||(chQs(i).includes('FHD')?'FHD':chQs(i)[0]);
 function zActHtml(c){const i=CH.indexOf(c),fv=S.chFav.has(i),pn=S.chPin===i,q=qOf(i);return `<div class="zact glass" id="zact"><div class="zrow"><button class="za ${fv?'on':''}" data-f data-za="fav" aria-pressed="${fv}">${ic('star',22)}${fv?'Salvo':'Salvar'}</button><button class="za pn ${pn?'on':''}" data-f data-za="pin" aria-pressed="${pn}">${ic('pin',22)}${pn?'Fixado':'Fixar'}</button></div>
   <div class="zq" aria-label="Qualidade" onscroll="zqMask(this)">${chQs(i).map(x=>`<button class="zqb ${x===q?'on':''}" data-f data-zq="${x}" aria-pressed="${x===q}">${x}</button>`).join('')}</div></div>`}
@@ -1172,14 +1249,14 @@ function zFill(){const pb=$('#pl .zpb'),i=pb&&pb.firstElementChild;if(!i)return;
 const tvV=(off=0,src='tv.mp4')=>`<video class="tvv" src="${src}" autoplay muted loop playsinline preload="auto" data-off="${off}"></video>`;
 function tvVSeek(root){(root||document).querySelectorAll('video.tvv').forEach(v=>{const o=Number(v.dataset.off)||0;const go=()=>{try{v.currentTime=o%Math.max(1,(v.duration||54)-1)}catch(e){}v.play&&v.play().catch(()=>{})};if(v.readyState>=1)go();else v.addEventListener('loadedmetadata',go,{once:true})})}
 // estabilidade: alguns canais de exemplo 'travam' alguns segundos depois de abrir; o player troca sozinho de versão e avisa rápido
-let foT=null;const UNST=new Set([6,7]);
+let foT=null;const UNST=new Set(window.PleiLive&&PleiLive.on?[]:[6,7]);
 function plFail(i){clearTimeout(foT);if(!UNST.has(i))return;foT=setTimeout(()=>{UNST.delete(i);failNow(i)},4000)}
 function failNow(i){if(S.layer!=='pl'||!S.pl||S.pl.live!==i)return false;const L=chQs(i),cur=qOf(i),nx=L.find((q,j)=>j>L.indexOf(cur)&&q!=='4K')||L.find(q=>q!==cur&&q!=='4K');if(!nx){const ft=$('#ftoast');ft.innerHTML=`<i style="background:#FF4D6A"></i>Sem outra versão para trocar`;ft.classList.add('on');setTimeout(()=>ft.classList.remove('on'),2400);return false}
   S.chQ[i]=nx;const t=$('#pl .zap .qt');if(t)t.textContent=nx;const z=$('#zact');if(z){const fk=F&&(F.dataset.za?`[data-za="${F.dataset.za}"]`:F.dataset.zq?`[data-zq="${nx}"]`:'');z.outerHTML=zActHtml(CH[i]);zqMask($('#zact .zq'));if(S.plAct&&fk)setF($('#zact '+fk))}
   vBuf('Trocando para '+nx+'…');
   const ft=$('#ftoast');ft.innerHTML=`<i></i>${cur} travou · trocamos para ${nx}`;ft.classList.add('on');setTimeout(()=>ft.classList.remove('on'),2400);return true}
 // simula o carregamento da nova versão: imagem desfoca, aparece o carregando e o vídeo volta noutro ponto
-function vBuf(label){const v=$('#pl video.tvv'),b=$('#pbuf');if(b){b.querySelector('span').textContent=label;b.classList.add('on')}if(v){v.style.opacity='.45'}
+function vBuf(label){if(window.PleiLive&&PleiLive.on&&S.pl&&S.pl.live!==undefined)PleiLive.playIn($('#pl .vid'),CH[S.pl.live],qOf(S.pl.live));const v=$('#pl video.tvv'),b=$('#pbuf');if(b){b.querySelector('span').textContent=label;b.classList.add('on')}if(v){v.style.opacity='.45'}
   setTimeout(()=>{if(v){try{v.currentTime=(v.currentTime+11)%Math.max(1,(v.duration||54)-1)}catch(e){}v.style.opacity=''}if(b)b.classList.remove('on')},1300)}
 // sem internet: o vídeo congela, o app avisa e tenta de novo sozinho; quando volta, segue sem você fazer nada
 let netT=null,netN=0;S.netDown=false;
@@ -1196,7 +1273,7 @@ function peDo(w){const p=$('#pst');S.plErr=false;if(w==='retry'){p.classList.rem
   else if(w==='next')zap(1);else{p.classList.remove('on');const vd=$('#pl .vid');if(vd)vd.classList.remove('static');chPan(true)}}
 function chPanHtml(){const L=chList(),o=S.pl;return `<div class="chpan glass" id="chpan"><h4>Canais<small>${esc(S.cat)} · ${L.length}</small></h4><div class="chpl" id="chpl">${L.map(c=>{const i=CH.indexOf(c);return `<button class="chpi ${i===o.live?'cur':''}" data-f data-plch="${i}"><span class="n">${c.n}</span><span><b>${esc(c.name)}</b><small>${esc(c.now)}</small><span class="pb"><i style="width:${c.p*100}%"></i></span></span></button>`}).join('')}</div><p class="tip">▲▼ escolhe · OK assiste · ◀ ou Voltar fecha</p></div>`}
 function chPan(on){S.plList=on;$('#pl').classList.toggle('lst',on);zFill();const p=$('#chpan');if(!p)return;p.classList.toggle('on',on);if(on){wake();setF(p.querySelector('.chpi.cur')||p.querySelector('.chpi'))}else if(F){F.classList.remove('f');F=null}}
-function drawPl(){const o=S.pl;if(o.live!==undefined){const c=CH[o.live];$('#pl').innerHTML=`<div class="vid" style="--h:${c.h}">${tvV(o.live*9)}</div><div class="ftoast glass" id="ftoast"></div><div class="pbuf" id="pbuf"><i></i><span></span></div><div class="pst" id="pst"></div><div class="ui" id="ui">${zActHtml(c)}<div class="zwrap"><p class="zhint"><span>◀ Opções</span><span>Canais ▶</span></p><div class="glass zap"><span class="num">${c.n}</span><div><b>${esc(c.name)}<span class="qt">${qOf(o.live)}</span></b><p>${esc(c.now)}</p></div><div class="nx">A seguir<br><b style="font-size:26px;color:#fff">Jornal da Noite · 21:30</b></div><div class="pb zpb"><i style="width:${c.p*100}%"></i></div></div></div></div>${chPanHtml()}`;tvVSeek($('#pl'));plFail(o.live);S.plList=false;S.plAct=false;S.plErr=false;S.netDown=false;clearInterval(netT);$('#pl').classList.remove('lst','act');const zb=$('#pl .zap');if(zb)$('#pl').style.setProperty('--zh',zb.offsetHeight+'px');requestAnimationFrame(zFill)}
+function drawPl(){const o=S.pl;if(o.live!==undefined){const c=CH[o.live];$('#pl').innerHTML=`<div class="vid" style="--h:${c.h}">${window.PleiLive&&PleiLive.on?'':tvV(o.live*9)}</div><div class="ftoast glass" id="ftoast"></div><div class="pbuf" id="pbuf"><i></i><span></span></div><div class="pst" id="pst"></div><div class="ui" id="ui">${zActHtml(c)}<div class="zwrap"><p class="zhint"><span>◀ Opções</span><span>Canais ▶</span></p><div class="glass zap"><span class="num">${c.n}</span><div><b>${esc(c.name)}<span class="qt">${qOf(o.live)}</span></b><p>${esc(c.now)}</p></div>${window.PleiLive&&PleiLive.on?'':'<div class="nx">A seguir<br><b style="font-size:26px;color:#fff">Jornal da Noite · 21:30</b></div>'}<div class="pb zpb"><i style="width:${c.p*100}%"></i></div></div></div></div>${chPanHtml()}`;tvVSeek($('#pl'));if(window.PleiLive&&PleiLive.on)PleiLive.playIn($('#pl .vid'),c,qOf(o.live));plFail(o.live);S.plList=false;S.plAct=false;S.plErr=false;S.netDown=false;clearInterval(netT);$('#pl').classList.remove('lst','act');const zb=$('#pl .zap');if(zb)$('#pl').style.setProperty('--zh',zb.offsetHeight+'px');requestAnimationFrame(zFill)}
   else{const x=byId(o.id),k=x.k==='movie'?'var(--mv)':'var(--se)';$('#pl').innerHTML=`<div class="vid" style="--h:${x.h}">${tvV(([...String(x.id)].reduce((a,c)=>a+c.charCodeAt(0),0)*7)%60,'vod.mp4')}</div><div class="ui" id="ui" style="--k:${k}"><div class="ptop"><div class="ptt">${ci(x.ci,'tall')}<div><b>${esc(x.t)}</b><small id="psub">${x.k==='series'?epSub(x):x.y+' · '+esc(x.g)+' · '+x.d}</small></div></div><div class="ptags"><span class="ptag glass">Dublado</span><span class="ptag glass">FHD</span></div></div><div class="pbot"><div class="bar"><i style="width:38%"></i><em style="left:38%"></em></div><div class="tm"><span>44:12</span><span>-1:10:48</span></div><div class="pc2"><button class="b ic sk" data-f data-pk="r" aria-label="Voltar 10 segundos">${ic('chevL')}</button><button class="b ic" data-f data-pk="p" aria-label="Pausar">${ic('pause')}</button><button class="b ic sk" data-f data-pk="f" aria-label="Avançar 30 segundos">${ic('fwd3')}</button><button class="b" data-f data-pk="a">${ic('cc')}Áudio e legenda</button>${x.k==='series'?`<div class="pside"><button class="b pr" data-f data-pk="e" aria-label="Episódios">${ic('list')}<span>Episódios</span></button><button class="b pr" data-f data-pk="n" aria-label="Próximo episódio">${ic('next')}<span>Próximo episódio</span></button></div>`:''}</div><div class="pcfg" id="pcfg"><div class="pcfg-in">${cfgHtml()}</div></div>${x.k==='series'?`<div class="pcfg peps" id="peps"><div class="pcfg-in" id="pepsIn"></div></div>`:''}</div></div>`;setF($('#pl [data-pk="p"]'));tvVSeek($('#pl'));{const t=$('#pl .ptt');if(t)t.style.setProperty('--ciw',t.offsetHeight+'px')}const pv=$('#pl video.tvv');if(pv)pv.addEventListener('timeupdate',pSync)}
   wake()}
 function pSync(){const v=$('#pl video.tvv'),b=$('#pl .bar');if(!v||!b||!v.duration)return;const p=v.currentTime/v.duration*100,bi=b.querySelector('i'),be=b.querySelector('em');if(bi)bi.style.width=p+'%';if(be)be.style.left=p+'%';const t=$$('#pl .tm span'),f=x=>{x=Math.max(0,Math.round(x));return Math.floor(x/60)+':'+String(x%60).padStart(2,'0')};if(t[0])t[0].textContent=f(v.currentTime);if(t[1])t[1].textContent='-'+f(v.duration-v.currentTime)}
@@ -1295,6 +1372,7 @@ const fit=()=>{const w=$('#tvwrap').clientWidth,k=w/1920;$('#stage').style.trans
 const ro=new ResizeObserver(fit);ro.observe($('#tvwrap'));fit();
 
 // guarda onde você estava: ao recarregar o protótipo, volta para a mesma tela
+window.__P={CH:CH,failNow:failNow,noSignal:noSignal,qOf:qOf};
 function saveSt(){try{localStorage.setItem('pleitv.st',JSON.stringify({layer:S.layer,view:S.view,prof:S.prof?PROF.indexOf(S.prof):-1,det:S.det&&S.det.id,pl:S.layer==='pl'?S.pl:null,ch:S.ch,cat:S.cat,hc:typeof hcI==='number'?hcI:0,season:S.season}))}catch(e){}}
 function restoreSt(){let o=null;try{o=JSON.parse(localStorage.getItem('pleitv.st')||'null')}catch(e){}
   if(!o||o.prof<0||!PROF[o.prof]||!['app','det','pl'].includes(o.layer)){drawWho();return}
@@ -1401,7 +1479,9 @@ html,body{background:#000!important;overflow:hidden!important;margin:0}
 </script>
 <script>
 /* mostra no canto qual casca está instalada (ajuda a saber se a TV pegou a versão nova) */
-setTimeout(function(){var w=document.querySelectorAll('#who *');for(var i=0;i<w.length;i++){var e=w[i];if(e.children.length===0&&/^Plei TV /.test(e.textContent)){var S=window.PLEI_SHELL;e.textContent+=' · casca '+(S?S.v+' ('+S.src+')':'1.1');break}}},1500);
+(function(){var base=null,n=0;function lab(){var w=document.querySelectorAll('#who *'),e=null;for(var i=0;i<w.length;i++){if(w[i].children.length===0&&/^Plei TV /.test(w[i].textContent)){e=w[i];break}}
+  if(e){if(base===null)base=e.textContent;var S=window.PLEI_SHELL,L=window.PleiLive;e.textContent=base+' · casca '+(S?S.v+' ('+S.src+')':'1.1')+(L&&L.on?' · '+L.ch().length+' canais':window.PleiLiveErr?' · canais: '+window.PleiLiveErr:'')}
+  if(++n<15)setTimeout(lab,2000)}setTimeout(lab,1500)})();
 </script>
 </body>
 </html>
