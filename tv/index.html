@@ -115,7 +115,7 @@ document.addEventListener('keydown',function(e){if(cur&&cur.rect&&/^(ArrowUp|Arr
 // o vídeo do destaque toca só quando o destaque está selecionado (igual ao protótipo)
 setInterval(function(){var P=window.__P;if(!P||!on)return;var h=document.querySelector('#app.on #v-home.on .hc.has-v.f');
   if(h){if(cur&&cur.rect)return;if(cur)return;var i=Number(h.dataset.live),c=P.CH[i];if(!c)return;var r=h.getBoundingClientRect();
-    var k=window.innerWidth/1920,f=1/(k||1);stop();mute(true);open({el:h.querySelector('.hcv')||h,ch:c,q:P.qOf(i),u:urls(c,P.qOf(i)),k:0,idx:i,rect:[Math.round(r.left*f*k),Math.round(r.top*f*k),Math.round(r.width*f*k),Math.round(r.height*f*k)]})}
+    var k=window.innerWidth/1920,f=1/(k||1);stop();open({el:h.querySelector('.hcv')||h,ch:c,q:P.qOf(i),u:urls(c,P.qOf(i)),k:0,idx:i,rect:[Math.round(r.left*f*k),Math.round(r.top*f*k),Math.round(r.width*f*k),Math.round(r.height*f*k)]})}
   else if(cur&&cur.rect)stop()},1000);
 window.PleiLive={on:on,applyProf:applyProf,epgFor:epgFor,guide:guide,nxHtml:nxHtml,ch:function(){return on?cache.rows:null},cats:function(){if(!on)return null;var s={};cache.rows.forEach(function(r){s[r.cat]=1});return PCATS.map(function(c){return c.n}).concat(['Outros']).filter(function(n){return s[n]})},
   playIn:playIn,stop:stop,reset:function(){TR={idx:-1,set:{},at:0}},refresh:refresh};
