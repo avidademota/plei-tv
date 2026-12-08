@@ -257,7 +257,7 @@ function lastRound(lg){var l=R?R.RES.filter(function(r){return r.lg===lg}):[];if
 function resLabel(lg){var l=lastRound(lg);if(!l.length)return 'Sem resultados recentes';var k=l[0].k,n=Math.round((dayKey(Date.now())-k)/864e5);return n===0?'Resultados de hoje':n===1?'Resultados de ontem':'Última rodada · '+new Date(k).toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'})}
 var on=!!(house&&(window.PleiLive&&PleiLive.on));
 window.PleiFut={on:on,bind:function(r){R=r},load:load,busy:function(){return !!busy},needStand:needStand,lastRound:lastRound,resLabel:resLabel,noKey:!fdk&&!afk,
-  crest:function(n){var u=CREST[norm(n)];return u?'<span class="cr" style="background:none"><img src="'+u+'" alt="" style="width:100%;height:100%;object-fit:contain" onerror="this.remove()"></span>':''}};
+  crest:function(n){var u=CREST[norm(n)];return u?'<span class="cr crl" style="background:none;border:0;box-shadow:none;border-radius:0"><img src="'+u+'" alt="" style="width:100%;height:100%;object-fit:contain" onerror="this.remove()"></span>':''}};
 setInterval(function(){if(R&&R.S&&R.S.sport&&R.S.view==='live'){FD.at=Math.min(FD.at,Date.now()-2*60e3);load(true)}},60000);
 })();
 </script>
