@@ -1611,11 +1611,14 @@ restoreSt();
   document.addEventListener('keydown',function(){setTimeout(vg,80);setTimeout(vg,500)});
   document.addEventListener('click',function(){setTimeout(vg,80);setTimeout(vg,500)});
   setInterval(vg,3000);
-  // segurar a seta para cima: volta direto para o topo (filtros), sem precisar subir item por item
-  (function(){var t0=0,done=false;document.addEventListener('keydown',function(e){var up=e.keyCode===38||e.key==='ArrowUp';if(!up)return;
-      if(done){e.preventDefault();e.stopImmediatePropagation();return}var now=Date.now();if(!e.repeat&&now-t0>350){t0=now;return}if(!t0)t0=now;
-      if(now-t0>650&&window.__P&&__P.top){if(__P.top()){done=true;e.preventDefault();e.stopImmediatePropagation()}}},true);
-    document.addEventListener('keyup',function(e){if(e.keyCode===38||e.key==='ArrowUp'){t0=0;done=false}},true)})();
+  // segurar a seta para cima: volta direto para o topo (filtros). Só conta quando o controle repete a tecla sozinho
+  // (vários sinais seguidos, colados), não quando você toca rápido algumas vezes
+  (function(){var last=0,run=0,done=false;document.addEventListener('keydown',function(e){var up=e.keyCode===38||e.key==='ArrowUp';if(!up){run=0;return}
+      if(done){e.preventDefault();e.stopImmediatePropagation();return}var now=Date.now(),gap=now-last;last=now;
+      if(e.repeat||gap<130)run++;else run=0;
+      if(run>=5&&window.__P&&__P.top){if(__P.top()){done=true;run=0;e.preventDefault();e.stopImmediatePropagation()}}},true);
+    document.addEventListener('keyup',function(e){if(e.keyCode===38||e.key==='ArrowUp'){run=0;done=false;last=0}},true);
+    setInterval(function(){if(done&&Date.now()-last>400)done=false},300)})();
 
   // medidor de resposta (temporário): tempo da tecla até a tela mudar e quadros por segundo logo depois
   (function(){var box=document.createElement('div');box.id='perf';box.style.cssText='position:fixed;left:8px;bottom:6px;z-index:999999;font:14px/1.2 sans-serif;color:#8a8a98;pointer-events:none';
