@@ -109,7 +109,7 @@ window.addEventListener('pagehide',function(){mute(false)});window.addEventListe
 // perfil escolhido: canal fixado e favoritos vêm do celular
 function applyProf(S,PROF){var P=window.__P;if(!P||!S.prof||!S.prof.id)return;var pid=S.prof.id,pf=(dv('profiles')||[]).filter(function(x){return x.id===pid})[0]||{},fv=dv('favs.'+pid)||{};
   var ix=function(sid){sid=Number(sid);for(var i=0;i<P.CH.length;i++){var v=P.CH[i].vers;if(v&&v.some(function(z){return Number(z.id)===sid}))return i}return -1};
-  var pi=pf.pinned!=null?ix(pf.pinned):-1;S.chPin=pi>=0?pi:null;S.chFav=new Set((fv.live||[]).map(ix).filter(function(i){return i>=0}))}
+  var pi=pf.pinned!=null?ix(pf.pinned):-1;if(S.__pp!==pid){S.__pp=pid;if(pi>=0)S.ch=pi;S.catPin=(pf.catPin||[]).map(function(id){return (PCATS.filter(function(c){return c.id===id})[0]||{}).n}).filter(Boolean)}S.chPin=pi>=0?pi:null;S.chFav=new Set((fv.live||[]).map(ix).filter(function(i){return i>=0}))}
 // ao apertar qualquer seta, o vídeo do destaque para na hora (a imagem nativa não acompanha a rolagem da página)
 document.addEventListener('keydown',function(e){if(cur&&cur.rect&&/^(ArrowUp|ArrowDown|ArrowLeft|ArrowRight)$/.test(e.key||'')||cur&&cur.rect&&[37,38,39,40].indexOf(e.keyCode)>=0)stop()},true);
 // o vídeo do destaque toca só quando o destaque está selecionado (igual ao protótipo)
@@ -117,7 +117,37 @@ setInterval(function(){var P=window.__P;if(!P||!on)return;var h=document.querySe
   if(h){if(cur&&cur.rect)return;if(cur)return;var i=Number(h.dataset.live),c=P.CH[i];if(!c)return;var r=h.getBoundingClientRect();
     var k=window.innerWidth/1920,f=1/(k||1);stop();open({el:h.querySelector('.hcv')||h,ch:c,q:P.qOf(i),u:urls(c,P.qOf(i)),k:0,idx:i,rect:[Math.round(r.left*f*k),Math.round(r.top*f*k),Math.round(r.width*f*k),Math.round(r.height*f*k)]})}
   else if(cur&&cur.rect)stop()},1000);
-window.PleiLive={on:on,applyProf:applyProf,epgFor:epgFor,guide:guide,nxHtml:nxHtml,ch:function(){return on?cache.rows:null},cats:function(){if(!on)return null;var s={};cache.rows.forEach(function(r){s[r.cat]=1});return PCATS.map(function(c){return c.n}).concat(['Outros']).filter(function(n){return s[n]})},
+const SP_KIND=[['Basquete',/\b(nba|nbb|basquete|basketball|euroliga|wnba)\b/i],['Tênis',/\b(t[eê]nis|atp|wta|roland garros|wimbledon|us open|australian open|davis cup)\b/i],['Vôlei',/\b(v[oô]lei|superliga)\b/i],['Automobilismo',/\b(f[oó]rmula|f1|motogp|stock car|nascar|indy|gp d[eo]|grande pr[eê]mio)\b/i],['Lutas',/\b(ufc|boxe|mma|bellator|pfl|luta)\b/i],['Futebol americano',/\b(nfl|super bowl|futebol americano)\b/i],['Futebol',/\b(futebol|brasileir[aã]o|libertadores|copa do brasil|premier league|laliga|la liga|serie a|champions|sul-americana|paulist[aã]o|carioca|mineiro|ga[uú]cho|bundesliga|ligue 1|eredivisie|copa del rey|coppa italia|fa cup|mls|saudi)\b/i]];
+
+const SP_NOT=/\b(destaques?|gols? da rodada|resumo|resenha|debate|melhores momentos|reprise|compacto|jornal|sportscenter|globo esporte|sele[cç][aã]o sportv|p[oó]s[- ]jogo|pr[eé][- ]jogo|bate[- ]bola|reda[cç][aã]o|esporte espetacular|linha de passe|bem amigos|tabela|programa|document[aá]rio|grande c[ií]rculo|ta na [aá]rea|tá na área|arena sportv|abre o jogo|vt\b)/i;
+
+const SP_EVT=/\b(gp|grande pr[eê]mio|etapa|corrida|luta|card|treino classificat|classifica[cç][aã]o|sprint|final|semifinal|quartas|oitavas|rodada|jogo \d|game \d|partida|torneio|open|masters|copa|ta[cç]a|campeonato|liga|grand slam)\b/i;
+
+const SP_TALK=/\b(radar|bola da vez|futebol no mundo|espn fc|f90|baita amigos|pelas quadras|jogo aberto|donos da bola|mesa redonda|segue o jogo|fora de jogo|show|programa|entrevista|bastidores|especial|reportagem|melhores|reprise|compacto|vt|resumo|destaques?|gols?|highlights|debate|an[aá]lise|central|giro|hora do|pr[eé]-?jogo|p[oó]s-?jogo|aquecimento|abertura|encerramento|cobertura)\b/i;
+
+function spParse(t){let x=String(t||'').replace(/\(?\s*ao vivo\s*\)?/ig,' ').replace(/\b\d{6,8}\b/g,' ').replace(/\s{2,}/g,' ').trim();
+  const seen=new Set,parts=x.split(/\s*(?:‖|\||:|\s[-–—]\s)\s*/).map(z=>z.trim()).filter(z=>z.length>1&&!seen.has(norm(z))&&seen.add(norm(z)));
+  const isVs=z=>/\s(x|vs\.?|×)\s/i.test(z);
+  let ev=parts.find(isVs)||parts.find(z=>/\b(gp|grande pr[eê]mio|etapa|corrida|luta|card|final|semifinal|treino)\b/i.test(z))||parts[parts.length-1]||x;
+  const rest=parts.filter(z=>z!==ev&&!isVs(z)),stg=/^(final|semifinal|quartas( de final)?|oitavas( de final)?|disputa de 3.? lugar|rodada \d+|jogo \d+)$/i,main=rest.find(z=>!stg.test(z)),st=rest.find(z=>stg.test(z));
+  return {comp:[main,st].filter(Boolean).join(' · '),ev}}
+const isEvent=t=>{const c=spParse(t);return !SP_NOT.test(t)&&!SP_TALK.test(c.ev)&&(/\s(x|vs\.?|×)\s/i.test(c.ev)||SP_EVT.test(t))};
+
+// faixa "Hoje" em Esportes: jogos e eventos do dia, lidos do guia dos canais de esporte (igual ao celular)
+var SPE={at:0,busy:0};
+function spLoad(){var P=window.__P;if(!P||SPE.busy||Date.now()-SPE.at<15*60000)return;SPE.busy=1;var ids=[];P.CH.forEach(function(c,i){if(c.cat==='Esportes'&&ids.length<60)ids.push(i)});
+  var i=0,n=0;function nx(){if(i>=ids.length){if(--n===0){SPE.at=Date.now();SPE.busy=0;redrawSd()}return}var k=ids[i++],c=P.CH[k],id=c.vers[0].id;
+    api('get_short_epg&stream_id='+id+'&limit=12').then(function(r){EPG[id]={at:Date.now(),list:((r&&r.epg_listings)||[]).map(function(x){return {t:b64(x.title),s:Number(x.start_timestamp)||Date.parse(x.start+'Z')/1000,e:Number(x.stop_timestamp)||Date.parse(x.end+'Z')/1000}})}}).catch(function(){}).then(nx)}
+  for(var w=0;w<4;w++){n++;nx()}}
+function sday(){var P=window.__P;if(!P)return [];var d0=new Date();d0.setHours(0,0,0,0);var a=d0.getTime()/1000,b=a+86400,now=Date.now()/1000,by={},out=[];
+  P.CH.forEach(function(c,ci){if(c.cat!=='Esportes'||!c.vers)return;var e=EPG[c.vers[0].id];if(!e||!e.list)return;e.list.forEach(function(x){if(x.e<=a||x.s>=b||x.e<=now||!isEvent(x.t))return;
+    var k=norm(x.t).replace(/ao vivo|\W/g,'');if(by[k])return;var pc=spParse(x.t),kind=(SP_KIND.filter(function(z){return z[1].test(x.t)})[0]||['Esporte'])[0],live=now>=x.s;
+    by[k]=1;out.push({lg:pc.comp||kind,m:pc.ev,t:live?'Ao vivo':hm(x.s),live:live?1:0,ch:ci,s:x.s})})});
+  return out.sort(function(x,y){return (y.live-x.live)||(x.s-y.s)})}
+function redrawSd(){var P=window.__P;if(P&&P.S&&P.S.view==='live'&&P.S.cat==='Esportes'&&!P.S.sport&&P.drawLive){var f=document.activeElement;P.drawLive()}}
+function order(CH,S){var pins=S.catPin||[],l=CH.slice();l.sort(function(a,b){var x=pins.indexOf(a.cat),y=pins.indexOf(b.cat);x=x<0?99:x;y=y<0?99:y;return x-y||(a.n||1e9)-(b.n||1e9)});
+  if(S.chPin!=null&&CH[S.chPin]){var i=l.indexOf(CH[S.chPin]);if(i>0)l.unshift(l.splice(i,1)[0])}return l}
+window.PleiLive={on:on,order:order,sday:function(){spLoad();return sday()},spLoaded:function(){return !!SPE.at},applyProf:applyProf,epgFor:epgFor,guide:guide,nxHtml:nxHtml,ch:function(){return on?cache.rows:null},cats:function(){if(!on)return null;var s={};cache.rows.forEach(function(r){s[r.cat]=1});return PCATS.map(function(c){return c.n}).concat(['Outros']).filter(function(n){return s[n]})},
   playIn:playIn,stop:stop,reset:function(){TR={idx:-1,set:{},at:0}},refresh:refresh};
 if(acc&&house)setTimeout(refresh,on?20000:500);
 })();
@@ -1175,7 +1205,7 @@ function drawHome(){if(window.PleiLive&&PleiLive.on){PleiLive.applyProf(S,PROF);
   ${row('Premiados',AWL().slice(0,9).map(i=>po(i.x,i.a.lab,'awt')).join('')+`<button class="awmore" data-f data-aw="go"><span>${ic('chev',40)}</span><b>Ver mais</b><small>${AWL().length} premiados</small></button>`,'gold')}
   <div class="totop-w"><button class="totop" data-f data-top><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Voltar ao topo</button></div></div>`;
   $('#homeIn').dataset.y=0;$('#homeIn').style.transform=''}
-function chList(){return S.sport?CH.filter(c=>c.cat==='Esportes'||/x |League|Liga|NBA|Libertadores/.test(c.now)).filter(c=>!S.liga||c.now.includes(S.liga)):CH.filter(c=>S.cat==='Todos'||c.cat===S.cat)}
+function chList(){return S.sport?CH.filter(c=>c.cat==='Esportes'||/x |League|Liga|NBA|Libertadores/.test(c.now)).filter(c=>!S.liga||c.now.includes(S.liga)):(window.PleiLive&&PleiLive.on&&S.cat==='Todos'?PleiLive.order(CH,S):CH.filter(c=>S.cat==='Todos'||c.cat===S.cat))}
 const LCATS=(window.PleiLive&&PleiLive.cats())||['Abertos','Esportes','Notícias','Filmes','Infantil'],LIGAS=["Brasileirão", "Copa do Brasil", "Supercopa do Brasil", "Paulistão", "Libertadores", "Sul-Americana", "Recopa Sul-Americana", "Champions League", "Europa League", "Conference League", "Mundial de Clubes", "Premier League", "La Liga", "Serie A", "Bundesliga", "Ligue 1", "Liga Portugal", "Eredivisie"];
 S.catPin=S.catPin||[];S.catEdit=false;S.sport=false;S.liga='';
 // ---------- modo futebol: jogos ao vivo e próximos no lugar dos canais; campeonatos no lugar da programação ----------
@@ -1233,7 +1263,7 @@ function lvChips(){const all=S.sport?!S.liga:S.cat==='Todos',ball=`<button class
   <div class="lvexp ${S.catEdit?'on':''}"><div><div class="in"><p class="hint2">As categorias que você escolher aparecem primeiro, na ordem em que tocar.</p>${LCATS.map(c=>{const i=S.catPin.indexOf(c);return `<button class="chip pinc ${i>=0?'on':''}" ${S.catEdit?'data-f':''} data-pinc="${c}">${i>=0?`<b>${i+1}</b>`:''}${c}</button>`}).join('')}${S.catPin.length?`<button class="chip" ${S.catEdit?'data-f':''} data-lv="clr">Limpar</button>`:''}</div></div></div>`}
 // canais de esportes: faixa "Hoje" com os jogos do dia (igual ao app); OK abre o canal que transmite
 const SDAY=[{lg:'Superliga',m:'Praia Clube x Pinheiros',t:'Ao vivo',live:1,ch:6},{lg:'Champions League',m:'Arsenal x PSG',t:'Ao vivo',live:1,ch:0},{lg:'Brasileirão',m:'Flamengo x Palmeiras',t:'Ao vivo',live:1,ch:7},{lg:'NBA',m:'Celtics x Lakers',t:'21:30',ch:7},{lg:'Premier League',m:'Liverpool x Chelsea',t:'22:00',ch:0},{lg:'Tênis · ATP',m:'Fonseca x Alcaraz',t:'23:00',ch:6}];
-function sdayHtml(){return `<div class="sday"><b class="sdh">Hoje</b><div class="sdsc">${SDAY.map((e,i)=>`<button class="sde ${e.live?'live':''}" data-f data-sde="${i}" data-live="${e.ch}"><i></i><span><small>${lgI(e.lg)}${esc(e.lg)}</small><b>${esc(e.m)}</b></span>${e.live?'':`<em>${esc(e.t)}</em>`}</button>`).join('')}</div></div>`}
+function sdayHtml(){const L=window.PleiLive&&PleiLive.on?PleiLive.sday():SDAY;if(!L.length)return window.PleiLive&&PleiLive.on&&!PleiLive.spLoaded()?'<div class="sday"><b class="sdh">Hoje</b><span style="font-size:24px;color:var(--mu)">Lendo o guia dos canais…</span></div>':'';return `<div class="sday"><b class="sdh">Hoje</b><div class="sdsc">${L.map((e,i)=>`<button class="sde ${e.live?'live':''}" data-f data-sde="${i}" data-live="${e.ch}"><i></i><span><small>${lgI(e.lg)}${esc(e.lg)}</small><b>${esc(e.m)}</b></span>${e.live?'':`<em>${esc(e.t)}</em>`}</button>`).join('')}</div></div>`}
 function drawLive(){document.documentElement.classList.toggle('fut-on',S.sport);lgTV();
   $('#lvChips').innerHTML=lvChips();
   let sd=$('#sdw');if(!sd){sd=document.createElement('div');sd.id='sdw';$('#lvChips').after(sd)}const sdOn=!S.sport&&S.cat==='Esportes';sd.innerHTML=sdOn?sdayHtml():'';$('#v-live').classList.toggle('sd-on',sdOn);
@@ -1418,7 +1448,7 @@ const fit=()=>{const w=$('#tvwrap').clientWidth,k=w/1920;$('#stage').style.trans
 const ro=new ResizeObserver(fit);ro.observe($('#tvwrap'));fit();
 
 // guarda onde você estava: ao recarregar o protótipo, volta para a mesma tela
-window.__P={CH:CH,S:S,failNow:failNow,noSignal:noSignal,qOf:qOf,drawPvInfo:c=>{const p=$('#pv .inf p');if(p)p.textContent=c.now;const b=$('#pv .inf .pb i');if(b)b.style.width=c.p*100+'%';$('#gl').innerHTML=PleiLive.guide(c)}};
+window.__P={CH:CH,S:S,drawLive:()=>{drawLive();if(F&&!document.body.contains(F))setF($('#lvChips .chip.on')||$('#chl .ch'))},failNow:failNow,noSignal:noSignal,qOf:qOf,drawPvInfo:c=>{const p=$('#pv .inf p');if(p)p.textContent=c.now;const b=$('#pv .inf .pb i');if(b)b.style.width=c.p*100+'%';$('#gl').innerHTML=PleiLive.guide(c)}};
 function saveSt(){try{localStorage.setItem('pleitv.st',JSON.stringify({layer:S.layer,view:S.view,prof:S.prof?PROF.indexOf(S.prof):-1,det:S.det&&S.det.id,pl:S.layer==='pl'?S.pl:null,ch:S.ch,cat:S.cat,hc:typeof hcI==='number'?hcI:0,season:S.season}))}catch(e){}}
 function restoreSt(){let o=null;try{o=JSON.parse(localStorage.getItem('pleitv.st')||'null')}catch(e){}
   if(!o||o.prof<0||!PROF[o.prof]||!['app','det','pl'].includes(o.layer)){drawWho();return}
@@ -1439,6 +1469,12 @@ restoreSt();
 *{scroll-behavior:auto!important}
 [data-f],.xc,.rail,.ch,.po,.htrack,.hc,.inner,.main,.lvexp,.nexp,.hdots i,.pc2 .b.pr,.pc2 .b.pr span,.zwrap{transition:none!important}
 .tvv{object-fit:fill!important}
+/* leveza: sem sombras grandes no foco, sem bolhas de luz no destaque, sem bolinhas piscando o tempo todo */
+.f{box-shadow:0 0 0 5px #fff!important}
+.hc.f{box-shadow:0 0 0 6px #fff!important}
+.pc.f .av{box-shadow:0 0 0 7px #fff!important}
+.hc::before{display:none!important}
+.hc .live i,.lvd,.sde.live>i,.pv .lv i{animation:none!important}
 html,body{background:#000!important;overflow:hidden!important;margin:0}
 .page{visibility:hidden}
 #stage{visibility:visible;position:fixed!important;left:0!important;top:0!important;z-index:99999;transform:scale(var(--k,1))!important;border-radius:0!important}
@@ -1466,7 +1502,13 @@ html,body{background:#000!important;overflow:hidden!important;margin:0}
     else if(!v.getAttribute('src')&&v.dataset.src){v.setAttribute('src',v.dataset.src);delete v.dataset.src;var p=v.play();if(p&&p.catch)p.catch(function(){})}}}
   document.addEventListener('keydown',function(){setTimeout(vg,80);setTimeout(vg,500)});
   document.addEventListener('click',function(){setTimeout(vg,80);setTimeout(vg,500)});
-  setInterval(vg,1500);
+  setInterval(vg,3000);
+  // medidor de resposta (temporário): tempo da tecla até a tela mudar e quadros por segundo logo depois
+  (function(){var box=document.createElement('div');box.id='perf';box.style.cssText='position:fixed;left:8px;bottom:6px;z-index:999999;font:14px/1.2 sans-serif;color:#8a8a98;pointer-events:none';
+    if(document.body)document.body.appendChild(box);else document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(box)});var L=[];
+    document.addEventListener('keydown',function(){var t0=performance.now(),fr=0;requestAnimationFrame(function(){requestAnimationFrame(function(){var d=performance.now()-t0;L.push(d);if(L.length>10)L.shift();
+      var t1=performance.now();(function c(){fr++;if(performance.now()-t1<500)requestAnimationFrame(c);else{var a=L.reduce(function(x,y){return x+y},0)/L.length;box.textContent='resposta '+Math.round(a)+' ms · '+Math.round(fr*2)+' qps'}})()})})},true)})();
+
 })();
 </script>
 <style id="pair-real">
