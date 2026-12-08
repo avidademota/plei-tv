@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<style id="avp-css">html.avp,html.avp body,html.avp #stage,html.avp #pl,html.avp #pl .vid,html.avp .layer#pl{background:transparent!important}#pl .vid object,#pl .vid video.real{position:absolute;inset:0;width:100%;height:100%}</style>
+<style id="avp-css">html.avph,html.avph body,html.avph #stage,html.avph #app,html.avph #v-home,html.avph #v-home .scrollv,html.avph #homeIn,html.avph .hcar,html.avph .htrack,html.avph .hc.has-v{background:transparent!important}html.avph .hc.has-v::before{display:none}html.avp,html.avp body,html.avp #stage,html.avp #pl,html.avp #pl .vid,html.avp .layer#pl{background:transparent!important}#pl .vid object,#pl .vid video.real{position:absolute;inset:0;width:100%;height:100%}</style>
 <script>/* Plei TV: canais ao vivo de verdade (lista do celular) e player da Samsung (AVPlay) */
 (function(){
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -54,15 +54,15 @@ var cur=null,wd=0,bufT=0;
 function urls(ch,q){var v=(ch.vers.filter(function(x){return x.q===q})[0])||ch.vers[0],f=(cache&&cache.fmts)||[],b=acc.host.replace(/\/+$/,'')+'/live/'+encodeURIComponent(acc.user)+'/'+encodeURIComponent(acc.pass)+'/'+v.id;
   return (f.indexOf('m3u8')>=0?['m3u8','ts']:['ts','m3u8']).map(function(x){return b+'.'+x})}
 function av(){return window.webapis&&webapis.avplay}
-function stop(){clearTimeout(bufT);clearInterval(wd);document.documentElement.classList.remove('avp');var p=av();if(p){try{p.stop()}catch(e){}try{p.close()}catch(e){}}
+function stop(){clearTimeout(bufT);clearInterval(wd);document.documentElement.classList.remove('avp','avph');mute(false);var p=av();if(p){try{p.stop()}catch(e){}try{p.close()}catch(e){}}
   var v=document.querySelector('#pl video.real');if(v){try{v.pause()}catch(e){}v.removeAttribute('src');try{v.load()}catch(e){}}cur=null}
 var TR={idx:-1,set:{},at:0};
-function fail(){if(!cur)return;var c=cur;if(c.k+1<c.u.length){c.k++;open(c);return}stop();if(TR.idx!==c.idx||Date.now()-TR.at>60000)TR={idx:c.idx,set:{},at:0};TR.set[c.q]=1;TR.at=Date.now();var P=window.__P;if(!P)return;
+function fail(){if(!cur)return;var c=cur;if(c.rect){stop();return}if(c.k+1<c.u.length){c.k++;open(c);return}stop();if(TR.idx!==c.idx||Date.now()-TR.at>60000)TR={idx:c.idx,set:{},at:0};TR.set[c.q]=1;TR.at=Date.now();var P=window.__P;if(!P)return;
   setTimeout(function(){if(P.failNow&&P.failNow(c.idx))return;if(P.noSignal)P.noSignal()},50)}
 function open(c){cur=c;clearTimeout(bufT);var url=c.u[c.k],p=av();
-  if(p){document.documentElement.classList.add('avp');if(!c.el.querySelector('object'))c.el.innerHTML='<object type="application/avplayer"></object>';
+  if(p){document.documentElement.classList.add(c.rect?'avph':'avp');if(!c.el.querySelector('object'))c.el.innerHTML='<object type="application/avplayer"></object>';
     try{p.stop()}catch(e){}try{p.close()}catch(e){}
-    try{p.open(url);p.setDisplayRect(0,0,1920,1080);try{p.setDisplayMethod('PLAYER_DISPLAY_MODE_FULL_SCREEN')}catch(e){}
+    try{p.open(url);var R=c.rect||[0,0,1920,1080];p.setDisplayRect(R[0],R[1],R[2],R[3]);try{p.setDisplayMethod('PLAYER_DISPLAY_MODE_FULL_SCREEN')}catch(e){}
       p.setListener({onbufferingstart:function(){clearTimeout(bufT);bufT=setTimeout(function(){if(cur===c)fail()},12000)},onbufferingcomplete:function(){clearTimeout(bufT)},
         onerror:function(){if(cur===c)fail()},onstreamcompleted:function(){if(cur===c)fail()}});
       bufT=setTimeout(function(){if(cur===c)fail()},15000);
@@ -88,6 +88,8 @@ function patch(i){var P=window.__P;if(!P)return;var c=P.CH[i];if(!c)return;apply
   var it=document.querySelector('#chl .ch[data-chi="'+i+'"]');if(it){var sm=it.querySelector('small');if(sm)sm.textContent=c.now;var pb=it.querySelector('.pb i');if(pb)pb.style.width=(c.p*100)+'%'}
   var pi=document.querySelector('#chpl [data-plch="'+i+'"]');if(pi){var s2=pi.querySelector('small');if(s2)s2.textContent=c.now;var p2=pi.querySelector('.pb i');if(p2)p2.style.width=(c.p*100)+'%'}
   if(P.S&&P.S.ch===i&&P.S.view==='live'&&P.drawPvInfo)P.drawPvInfo(c);
+  document.querySelectorAll('.lc[data-live="'+i+'"]').forEach(function(b){var t=b.querySelector('b');if(t)t.textContent=c.now||'Ao vivo';var pb=b.querySelector('.pb i');if(pb)pb.style.width=(c.p*100)+'%'});
+  document.querySelectorAll('.hc[data-live="'+i+'"] h2').forEach(function(t){t.textContent=c.now||c.name});
   var pl=P.S&&P.S.pl;if(pl&&pl.live===i){var zp=document.querySelector('#pl .zap p');if(zp)zp.textContent=c.now;var zb=document.querySelector('#pl .zap .zpb i');if(zb)zb.style.width=(c.p*100)+'%';var nx=document.querySelector('#pl .zap .nx');if(nx)nx.outerHTML=nxHtml(c)}}
 function pump(){while(run<4&&Q.length){(function(i){var P=window.__P,c=P&&P.CH[i];if(!c||!c.vers){return}var id=c.vers[0].id,e=EPG[id];
     if(e&&(e.busy||(Date.now()-e.at<15*60000&&(!e.list.length||e.list[e.list.length-1].e>Date.now()/1000+600)))){patch(i);return}
@@ -100,7 +102,20 @@ function guide(c){var o=nowOf(c);if(!o||(!o.cur&&!o.nx.length))return '<div clas
 function nxHtml(c){var o=nowOf(c),x=o&&o.nx[0];return x?'<div class="nx">A seguir<br><b style="font-size:26px;color:#fff">'+esc(x.t)+' · '+hm(x.s)+'</b></div>':'<div class="nx"></div>'}
 // a cada 30 s, atualiza a barra de progresso e troca para o próximo programa quando o atual acaba
 setInterval(function(){var P=window.__P;if(!P||!P.S)return;var ids=[];document.querySelectorAll('#chl .ch[data-chi],#chpl [data-plch]').forEach(function(b){ids.push(Number(b.dataset.chi||b.dataset.plch))});if(P.S.pl&&P.S.pl.live!==undefined)ids.push(P.S.pl.live);ids.forEach(function(i){patch(i)});epgFor(ids)},30000);
-window.PleiLive={on:on,epgFor:epgFor,guide:guide,nxHtml:nxHtml,ch:function(){return on?cache.rows:null},cats:function(){if(!on)return null;var s={};cache.rows.forEach(function(r){s[r.cat]=1});return PCATS.map(function(c){return c.n}).concat(['Outros']).filter(function(n){return s[n]})},
+
+// destaque da home sem som (como no celular): silencia a TV só enquanto o destaque toca e devolve como estava
+var muted=false,was=null;function mute(on){try{var a=tizen.tvaudiocontrol;if(on&&!muted){was=a.isMute();a.setMute(true);muted=true}else if(!on&&muted){a.setMute(!!was);muted=false}}catch(e){}}
+window.addEventListener('pagehide',function(){mute(false)});window.addEventListener('beforeunload',function(){mute(false)});
+// perfil escolhido: canal fixado e favoritos vêm do celular
+function applyProf(S,PROF){var P=window.__P;if(!P||!S.prof||!S.prof.id)return;var pid=S.prof.id,pf=(dv('profiles')||[]).filter(function(x){return x.id===pid})[0]||{},fv=dv('favs.'+pid)||{};
+  var ix=function(sid){sid=Number(sid);for(var i=0;i<P.CH.length;i++){var v=P.CH[i].vers;if(v&&v.some(function(z){return Number(z.id)===sid}))return i}return -1};
+  var pi=pf.pinned!=null?ix(pf.pinned):-1;S.chPin=pi>=0?pi:null;S.chFav=new Set((fv.live||[]).map(ix).filter(function(i){return i>=0}))}
+// o vídeo do destaque toca só quando o destaque está selecionado (igual ao protótipo)
+setInterval(function(){var P=window.__P;if(!P||!on)return;var h=document.querySelector('#app.on #v-home.on .hc.has-v.f');
+  if(h){if(cur&&cur.rect)return;if(cur)return;var i=Number(h.dataset.live),c=P.CH[i];if(!c)return;var r=h.getBoundingClientRect();
+    var k=window.innerWidth/1920,f=1/(k||1);stop();mute(true);open({el:h.querySelector('.hcv')||h,ch:c,q:P.qOf(i),u:urls(c,P.qOf(i)),k:0,idx:i,rect:[Math.round(r.left*f*k),Math.round(r.top*f*k),Math.round(r.width*f*k),Math.round(r.height*f*k)]})}
+  else if(cur&&cur.rect)stop()},700);
+window.PleiLive={on:on,applyProf:applyProf,epgFor:epgFor,guide:guide,nxHtml:nxHtml,ch:function(){return on?cache.rows:null},cats:function(){if(!on)return null;var s={};cache.rows.forEach(function(r){s[r.cat]=1});return PCATS.map(function(c){return c.n}).concat(['Outros']).filter(function(n){return s[n]})},
   playIn:playIn,stop:stop,reset:function(){TR={idx:-1,set:{},at:0}},refresh:refresh};
 if(acc&&house)setTimeout(refresh,on?20000:500);
 })();
@@ -1067,9 +1082,9 @@ const hIc=t=>t==='Premiados'||(S.view==='awards'&&/^Destaques/.test(t))?`<img cl
 const xrow=l=>l.map((o,i)=>{const x=o.x||o,lab=o.tag||'',tc=o.tc||'';return `<button class="xc ${i===0?'x':''}" data-f data-open="${x.id}" data-hero="${x.id}" style="--h:${x.h};--k:${x.k==='movie'?'var(--mv)':'var(--se)'}">${lab?`<span class="tag ${tc}">${esc(lab)}</span>`:''}<span class="kind"><i></i>${lab?esc(lab):(x.k==='movie'?'Filme':'Série')+' · '+x.y}</span><span class="xp">${esc(x.t)}</span><span class="xi"><b>${esc(x.t)}</b><small>${ci(x.ci,'sm')}${esc(x.g)} · ${esc(x.d)} · IMDb ${x.im}</small><p>${esc(x.syn)}</p></span></button>`}).join('');
 const row=(t,body,cls='',sub='')=>`<section class="row ${cls}"><h3>${hIc(t)}${t}${sub?`<small>${sub}</small>`:''}</h3><div class="strip">${body}</div></section>`;
 // ---------- primeiro impacto: carrossel ----------
-const HS=()=>{const b=[{live:0},{id:'m2'},{id:'s3'},{live:6},{id:'m1'},{id:'s1'}].filter(o=>o.live===undefined||CH[o.live]);return S.chPin==null?b:[{live:S.chPin,pin:1},...b.filter(o=>o.live!==S.chPin)]};
+const HS=()=>{const b=[{live:0},{id:'m2'},{id:'s3'},{live:6},{id:'m1'},{id:'s1'}].filter(o=>o.live===undefined||(CH[o.live]&&!(window.PleiLive&&PleiLive.on)));return S.chPin==null?b:[{live:S.chPin,pin:1},...b.filter(o=>o.live!==S.chPin)]};
 let hcI=0,hcT=null;
-function hcHtml(o,i){if(o.live!==undefined){const c=CH[o.live];return `<button class="hc ${i===hcI?'cur':''} ${o.pin?'has-v':''}" data-f data-hc="${i}" data-live="${o.live}" style="--h:${c.h}">${o.pin?tvV(o.live*9):''}<span class="live"><i></i>${o.pin?'FIXADO · ':''}AO VIVO · ${c.n} ${esc(c.name)}</span><h2>${esc(c.now.split(' · ')[0])}</h2><div class="meta"><span>${esc(c.now.split(' · ')[1]||'Ao vivo agora')}</span></div><div class="lpb"><i style="width:${c.p*100}%"></i></div><div class="hint"><span><b>OK</b>Assistir agora</span></div></button>`}
+function hcHtml(o,i){if(o.live!==undefined){const c=CH[o.live];return `<button class="hc ${i===hcI?'cur':''} ${o.pin?'has-v':''}" data-f data-hc="${i}" data-live="${o.live}" style="--h:${c.h}">${o.pin?(window.PleiLive&&PleiLive.on?'<div class="hcv"></div>':tvV(o.live*9)):''}<span class="live"><i></i>${o.pin?'FIXADO · ':''}AO VIVO · ${c.n} ${esc(c.name)}</span><h2>${esc(c.now.split(' · ')[0])}</h2><div class="meta"><span>${esc(c.now.split(' · ')[1]||'Ao vivo agora')}</span></div><div class="lpb"><i style="width:${c.p*100}%"></i></div><div class="hint"><span><b>OK</b>Assistir agora</span></div></button>`}
   const x=byId(o.id);return `<button class="hc ${i===hcI?'cur':''}" data-f data-hc="${i}" data-open="${x.id}" style="--h:${x.h}"><span class="kind" style="--k:${x.k==='movie'?'var(--mv)':'var(--se)'}"><i></i>${x.k==='movie'?'Filme':'Série'} · Em alta</span><h2>${esc(x.t)}</h2><div class="meta">${ci(x.ci)}<span>${x.y} · ${esc(x.d)} · ${esc(x.g)}</span>${rates(x)}</div><p class="syn">${esc(x.syn)}</p><div class="hint"><span><b>OK</b>Ver detalhes</span><span><b>▶︎❚❚</b>Assistir direto</span></div></button>`}
 function hcGo(i,focus){const L=HS();hcI=(i+L.length)%L.length;const tr=$('#htrack');if(!tr)return;tr.style.transform=`translateX(${-hcI*(1500+28)}px)`;
   tr.querySelectorAll('.hc').forEach((e,j)=>e.classList.toggle('cur',j===hcI));$$('#hdots i').forEach((e,j)=>{e.classList.toggle('on',j===hcI);if(j===hcI){e.style.animation='none';void e.offsetWidth;e.style.animation=''}});
@@ -1141,10 +1156,11 @@ function drawSvc(){const sv=SVC.find(z=>z[0]===S.svc)||SVC[0],[k,n,c]=sv,L=svcLi
   $('#svcIn').dataset.y=0;$('#svcIn').style.transform=''}
 function svcMore(){if(S.svcBusy||S.svcN>=S.svcPool.length)return;S.svcBusy=true;$('#svcLoad').classList.add('on');
   setTimeout(()=>{const g=$('#svcGrid');if(!g){S.svcBusy=false;return}const add=S.svcPool.slice(S.svcN,S.svcN+12);S.svcN+=add.length;g.insertAdjacentHTML('beforeend',add.map(x=>po(x)).join(''));$('#svcLoad').classList.remove('on');S.svcBusy=false},450)}
-function drawHome(){const x=S.hero,unseen=T.filter(z=>!S.seen[z.id]);
+const homeCh=()=>(window.PleiLive&&PleiLive.on&&S.chFav.size?[...S.chFav]:CH.slice(0,6).map((_,i)=>i)).filter(i=>CH[i]).map(i=>[CH[i],i]);
+function drawHome(){if(window.PleiLive&&PleiLive.on){PleiLive.applyProf(S,PROF);setTimeout(()=>PleiLive.epgFor(homeCh().map(x=>x[1]).concat(S.chPin!=null?[S.chPin]:[])),50)}const x=S.hero,unseen=T.filter(z=>!S.seen[z.id]);
   $('#homeIn').innerHTML=`<div class="hcar hero" id="hero"><div class="htrack" id="htrack" style="transform:translateX(${-hcI*(1500+28)}px)">${HS().map(hcHtml).join('')}</div><div class="hdots" id="hdots">${HS().map((_,j)=>`<i class="${j===hcI?'on':''}"></i>`).join('')}</div></div>
   <div class="rows">${row('Continuar assistindo',[['m2',.42,'Parou em 54 min'],['s1',.7,'T2 E5 · faltam 12 min'],['m4',.18,'Parou em 19 min']].map(([id,p,l])=>{const z=byId(id);return `<button class="cw" data-f data-play="${id}" data-hero="${id}" style="--h:${z.h};--k:${z.k==='movie'?'var(--mv)':'var(--se)'}"><span class="pl">${ic('play',26)}</span><b>${esc(z.t)}</b><small>${l}</small><span class="pb"><i style="width:${p*100}%"></i></span></button>`}).join(''))}
-  ${row('Seus canais',CH.slice(0,6).map((c,i)=>`<button class="lc" data-f data-live="${i}" style="--h:${c.h};--k:var(--tv)"><span class="lv"><i></i>${c.n} · ${esc(c.name)}</span><b>${esc(c.now.split(' · ')[0])}</b><small>${esc(c.now.split(' · ')[1]||'Ao vivo')}</small><span class="pb"><i style="width:${c.p*100}%"></i></span></button>`).join(''))}
+  ${row('Seus canais',homeCh().map(([c,i])=>`<button class="lc" data-f data-live="${i}" style="--h:${c.h};--k:var(--tv)"><span class="lv"><i></i>${c.n} · ${esc(c.name)}</span><b>${esc(c.now.split(' · ')[0])}</b><small>${esc(c.now.split(' · ')[1]||'Ao vivo')}</small><span class="pb"><i style="width:${c.p*100}%"></i></span></button>`).join(''))}
   ${row('Você pode gostar',['m8','s9','m9','s6','m10','s8','m2','s4','m6'].map(id=>po(byId(id))).join(''),'big')}
   ${row('Na sua vibe',['s7','m11','m7','s2','m4','s4'].map(id=>po(byId(id))).join(''))}
   ${row('Lançamentos',xrow(['m8','s6','s8','m11','m2','s4','m1','m6'].map(byId)),'xr')}
