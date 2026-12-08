@@ -882,7 +882,7 @@ const T=[
 ].map(([id,k,t,y,d,g,ci,rt,im,mc,syn])=>({id,k,t,y,d,g,ci,rt,im,mc,syn,h:hue(t)}));
 const byId=id=>T.find(x=>x.id===id);
 const CH=['Rede Aurora','TV Horizonte','Canal Paulista','Rede Litoral','TV Cerrado','Agora News','Esporte Mais','Arena 2','Cine Max','Kids Play','Música Já','Doc Mundo'].map((n,i)=>({n:i+2+(i>4?10:0),name:n,h:hue(n),cat:i===5?'Notícias':i===6||i===7?'Esportes':i===8?'Filmes':i===9?'Infantil':'Abertos',now:['Arsenal x Manchester City · Premier League','Peñarol x Flamengo · Libertadores','Programa de Auditório','Sevilla x Barcelona · La Liga','Novela das Seis','Jornal da Noite','Mesa Redonda','NBA: Celtics x Lakers','Sessão da Tarde: Corrida Noturna','Desenhos da Manhã','Clipes Brasil','Planeta Azul'][i],p:[.62,.35,.8,.2,.5,.71,.15,.44,.9,.3,.55,.66][i]}));
-const PROF=[{n:'Rodrigo',c:'#6A58F5'},{n:'Ana',c:'#2ED3B7'},{n:'Infantil',c:'#E9A93A'}];
+const PROF=(function(){try{var d=JSON.parse(localStorage.getItem('plei.tv.d.profiles')||'null'),v=d&&d.v;if(v&&v.length)return v.map(function(p){return {n:p.name||'Perfil',c:p.color||'#6A58F5',pin:p.pin||'',img:p.photo||'',kids:!!p.kids,id:p.id}})}catch(e){}return [{n:'Rodrigo',c:'#6A58F5'},{n:'Ana',c:'#2ED3B7'},{n:'Infantil',c:'#E9A93A'}]})();
 const S={layer:'who',view:'home',prof:null,hero:T[1],seen:{s3:{like:true},m5:{like:false}},fav:new Set(['m1','m5','m9','m3','s2','s1','s9','s5']),ch:0,cat:'Todos',q:'',back:[],det:null,season:1};
 // ---------- foco e navegação espacial ----------
 let F=null;
@@ -923,7 +923,7 @@ const scale=()=>Number($('#stage').dataset.k||1);
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1800)}
 // ---------- telas ----------
 function layer(n){$$('.layer').forEach(l=>l.classList.toggle('on',l.id===n));S.layer=n;if(F)F.classList.remove('f');F=null}
-function drawWho(){$('#profs').innerHTML=PROF.map((p,i)=>`<button class="pc" data-f data-prof="${i}" style="--c:${p.c}" aria-label="${esc(p.n)}${p.pin?', protegido por PIN':''}"><span class="avw"><span class="av">${esc(p.n[0])}</span>${p.pin?`<span class="lk">${ic('lock',26)}</span>`:''}</span>${esc(p.n)}</button>`).join('')+`<button class="pc" data-f data-go="pair" style="--c:#2b2b36"><span class="av add">${ic('link',80)}</span>Ligar à casa</button>`;layer('who');setF($('#profs .pc'))}
+function drawWho(){$('#profs').innerHTML=PROF.map((p,i)=>`<button class="pc" data-f data-prof="${i}" style="--c:${p.c}" aria-label="${esc(p.n)}${p.pin?', protegido por PIN':''}"><span class="avw"><span class="av"${p.img?` style="background:center/cover no-repeat url('${p.img}')"`:''}>${p.img?'':esc(p.n[0])}</span>${p.pin?`<span class="lk">${ic('lock',26)}</span>`:''}</span>${esc(p.n)}</button>`).join('')+`<button class="pc" data-f data-go="pair" style="--c:#2b2b36"><span class="av add">${ic('link',80)}</span>Ligar à casa</button>`;layer('who');setF($('#profs .pc'))}
 let pinS='',pinP=null;
 function drawPin(i){pinP=i;pinS='';const p=PROF[i];$('#pin').innerHTML=`<div class="av" style="--c:${p.c}">${esc(p.n[0])}</div><h2>Digite o PIN de ${esc(p.n)}</h2><p>Use as setas e o OK, ou os números do 123</p><div class="dots" id="pdots">${'<i></i>'.repeat(4)}</div>
   <div class="pinpad">${[1,2,3,4,5,6,7,8,9,'x',0,'<'].map(k=>`<button class="pk" data-f data-pin="${k}" aria-label="${k==='<'?'Apagar':k==='x'?'Voltar aos perfis':k}">${k==='<'?ic('bksp',34):k==='x'?ic('x',30):k}</button>`).join('')}</div>`;layer('pin');setF($('#pin [data-pin="5"]'))}
@@ -1378,7 +1378,7 @@ html,body{background:#000!important;overflow:hidden!important;margin:0}
       sv('plei.tv.house',{id:x.house,secret:x.secret});st('Celular conectado. Trazendo a lista e os perfis…','ok');
       return pull().then(function(){var acc=window.PleiTV.data('acc'),pf=window.PleiTV.data('profiles')||[];
         st('TV ligada à casa · lista '+(acc&&acc.host?String(acc.host).replace(/^https?:\/\//,''):'não encontrada')+' · perfis: '+(pf.map(function(p){return p.name}).join(', ')||'nenhum'),'ok');
-        setTimeout(function(){if(onPair()){layer('who');try{drawWho();setF(q('#profs [data-f]'))}catch(e){}}},6000)})})
+        setTimeout(function(){location.reload()},5000)})})
     .catch(function(e){busy=false;st('Sem resposta do Supabase ('+(e.message||e)+'). Tentando de novo…','bad')})}
   setInterval(tick,3000);
   // TV ainda sem casa: abre direto na tela de ligar
