@@ -74,7 +74,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <h2>Quem vai assistir?</h2>
   <div class="profs" id="profs"></div>
   <p class="who-hint">Os perfis e os PINs vêm do celular pela sincronização da casa</p>
-  <p class="who-ver">Plei TV 2.3.1</p>
+  <p class="who-ver">Plei TV 2.5.0</p>
 </section>
 <section class="layer" id="pin"></section>
 
@@ -1387,6 +1387,16 @@ html,body{background:#000!important;overflow:hidden!important;margin:0}
     var w=q('#who');if(typeof layer==='function'&&w&&w.classList.contains('on')){layer('pair');try{setF(q('#pair [data-f]'))}catch(e){}newPin();return}
     if(Date.now()-t0<20000)setTimeout(boot,300)}
   boot();
+})();
+</script>
+<script>
+/* Plei TV: ao voltar do segundo plano, confere se tem versão nova; se tiver, guarda e recarrega na hora */
+(function(){var B='https://avidademota.github.io/plei-tv/tv/index.html',busy=false,last=0;
+  function chk(){if(busy||Date.now()-last<60000)return;busy=true;last=Date.now();var x=new XMLHttpRequest();x.open('GET',B+'?t='+Date.now());x.timeout=15000;
+    x.onload=function(){busy=false;if(x.status!==200||x.responseText.length<2000)return;var cur='';try{cur=localStorage.getItem('plei.tv.code')||''}catch(e){}
+      if(x.responseText.length!==cur.length||x.responseText!==cur){try{localStorage.setItem('plei.tv.code',x.responseText);localStorage.setItem('plei.tv.ver',String(x.responseText.length))}catch(e){return}location.reload()}};
+    x.onerror=x.ontimeout=function(){busy=false};x.send()}
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')chk()});
 })();
 </script>
 </body>
