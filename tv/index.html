@@ -189,7 +189,8 @@ const tn=s=>{let z=norm(s);TALIAS.forEach(([a,b])=>z=z.replace(a,b));return tn0(
 
 const tn0=s=>norm(s).replace(/[^a-z0-9 ]/g,' ').replace(/\b(fc|ec|sc|afc|cf|ac|cd|sv|fk|ss|as|sl|cr|club|clube|de|da|do|del|futebol|regatas|esporte|esportivo|sport|calcio|1)\b/g,' ').replace(/\s+/g,' ').trim();
 
-function sameTeam(x,api){const a=tn(x);if(!a||!api)return false;for(const n of [api.name,api.shortName,api.tla].filter(Boolean)){const b=tn(n);if(!b)continue;if(a===b||(a.length>=4&&b.includes(a))||(b.length>=4&&a.includes(b)))return true;const fa=a.split(' ')[0],fb=b.split(' ')[0];if(fa.length>=5&&fa===fb)return true}return false}
+var TNC=new Map();function tnm(v){v=v||'';var r=TNC.get(v);if(r===undefined){r=tn(v);TNC.set(v,r)}return r}
+function sameTeam(x,api){const a=tnm(x);if(!a||!api)return false;for(const n of [api.name,api.shortName,api.tla].filter(Boolean)){const b=tnm(n);if(!b)continue;if(a===b||(a.length>=4&&b.includes(a))||(b.length>=4&&a.includes(b)))return true;const fa=a.split(' ')[0],fb=b.split(' ')[0];if(fa.length>=5&&fa===fb)return true}return false}
 const AF_FD=new Set(['Brasileirão','Premier League','La Liga','Serie A','Bundesliga','Ligue 1','Champions League','Eredivisie','Liga Portugal','Championship','Copa do Mundo','Eurocopa']);
 
 const AF_NAME=(l)=>l.country==='Brazil'?({'Serie A':'Brasileirão','Serie B':'Brasileirão Série B','Copa Do Brasil':'Copa do Brasil','Copa do Brasil':'Copa do Brasil','Paulista - A1':'Paulistão','Carioca - 1':'Carioca','Mineiro - 1':'Mineiro','Gaúcho - 1':'Gauchão','Supercopa do Brasil':'Supercopa do Brasil'}[l.name]||l.name):({'CONMEBOL Libertadores':'Libertadores','CONMEBOL Sudamericana':'Sul-Americana','CONMEBOL Recopa':'Recopa Sul-Americana','FIFA Intercontinental Cup':'Copa Intercontinental','UEFA Europa League':'Europa League','UEFA Europa Conference League':'Conference League','FIFA Club World Cup':'Mundial de Clubes'}[l.name]||l.name);
@@ -232,11 +233,11 @@ function dlab(t){var n=Math.round((dayKey(t)-dayKey(Date.now()))/864e5);return n
 var CREST={};function setCrest(n,t){if(t&&t.crest&&n)CREST[norm(n)]=t.crest}
 // jogos: canais com "A x B - hora" no nome, completados com liga, placar e situação das APIs
 function games(){var P=window.__P;if(!P)return [];var now=Date.now(),api=FD.list.concat(((AF.days[ymd(now)]||{}).list||[]),((AF.days[ymd(now-864e5)]||{}).list||[])),by=new Map,out=[];
-  P.CH.forEach(function(c,ci){var m=parseMatch(c.name);if(!m)return;var near=function(x){return Math.abs(Date.parse(x.utcDate)-m.t)<=25*60e3};
+  P.CH.forEach(function(c,ci){if(c.cat!=='Esportes'||!/\s(x|vs\.?|v)\s/i.test(c.name))return;var m=parseMatch(c.name);if(!m)return;var near=function(x){return Math.abs(Date.parse(x.utcDate)-m.t)<=25*60e3};
     var am=api.filter(function(x){return x.homeTeam&&x.awayTeam&&((sameTeam(m.a,x.homeTeam)&&sameTeam(m.b,x.awayTeam))||(sameTeam(m.a,x.awayTeam)&&sameTeam(m.b,x.homeTeam)))})[0]
       ||api.filter(function(x){return x.homeTeam&&x.awayTeam&&near(x)&&(sameTeam(m.a,x.homeTeam)||sameTeam(m.b,x.awayTeam)||sameTeam(m.a,x.awayTeam)||sameTeam(m.b,x.homeTeam))})[0];
     var t=m.t,st;if(am){t=Date.parse(am.utcDate);st=/IN_PLAY|PAUSED|LIVE/.test(am.status)?'live':am.status==='FINISHED'?'done':'next'}else st=now<t-10*60e3?'next':now<t+135*60e3?'live':'done';
-    if(st==='done')return;var key=am?'api'+am.id:tn(m.a)+'|'+tn(m.b)+'|'+new Date(m.t).getHours();if(by.has(key))return;
+    if(st==='done')return;var key=am?'api'+am.id:tnm(m.a)+'|'+tnm(m.b)+'|'+new Date(m.t).getHours();if(by.has(key))return;
     var h=am?(am.homeTeam.shortName||am.homeTeam.name):m.a,a=am?(am.awayTeam.shortName||am.awayTeam.name):m.b;if(am){setCrest(h,am.homeTeam);setCrest(a,am.awayTeam)}
     var g={h:h,a:a,lg:am?lgName(am.competition):'',st:st,ini:hm(t),at:dlab(t)+' · '+hm(t),ch:ci,t:t};by.set(key,g);out.push(g)});
   return out.sort(function(x,y){return (x.st==='live'?0:1)-(y.st==='live'?0:1)||x.t-y.t})}
@@ -301,6 +302,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 #who{background:radial-gradient(ellipse at 50% 0,#1a1530,#000 65%);text-align:center;padding-top:200px}
 .brand{display:inline-flex;align-items:center;gap:14px;font:800 44px/1 'Plus Jakarta Sans';letter-spacing:-.02em}
 .brand .bm{width:46px;height:46px;flex:none}
+#who .brand .wm{height:64px;width:auto;display:block}
 #intro{position:absolute;inset:0;z-index:9999;background:#000}#intro svg{width:100%;height:100%;display:block}
 .rlogo{position:absolute;left:43px;top:52px;width:48px;height:48px;z-index:21;color:#fff;pointer-events:none}.rlogo svg{width:100%;height:100%;overflow:visible}
 #who h2{font:600 64px/1.1 Fraunces,serif;margin:70px 0 64px}
@@ -330,11 +332,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .po .sn.dot{width:22px;height:22px;padding:0;border-radius:50%;box-shadow:0 0 0 4px rgb(0 0 0 / .55)}
 </style>
 <section class="layer on" id="who">
-  <div class="brand"><svg class="bm" viewBox="0 0 2000 2000" aria-hidden="true"><g fill="currentColor"><rect x="186.67" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="625.12" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1063.58" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1502.03" y="155.11" width="311.3" height="1689.28" rx="155.65"/></g></svg>Plei</div>
+  <div class="brand"><svg class="wm" viewBox="0 0 4775.9 1689.3" aria-label="Plei" role="img"><g fill="currentColor"><rect x="0.0" y="0.0" width="311.3" height="1689.3" rx="155.65"/><rect x="438.5" y="0.0" width="311.3" height="1267.3" rx="155.65"/><rect x="876.9" y="0.0" width="311.3" height="844.4" rx="155.65"/><rect x="1488.2" y="0.0" width="311.3" height="1689.3" rx="155.65"/><rect x="1926.7" y="1377.5" width="311.3" height="312.3" rx="155.65"/><rect x="2365.1" y="1377.5" width="311.3" height="312.3" rx="155.65"/><rect x="2976.4" y="0.0" width="311.3" height="1689.3" rx="155.65"/><rect x="3414.9" y="-0.0" width="311.3" height="312.3" rx="155.65"/><rect x="3414.9" y="688.7" width="311.3" height="312.3" rx="155.65"/><rect x="3414.9" y="1377.5" width="311.3" height="312.3" rx="155.65"/><rect x="3853.3" y="-0.0" width="311.3" height="312.3" rx="155.65"/><rect x="3853.3" y="1377.5" width="311.3" height="312.3" rx="155.65"/><rect x="4464.6" y="391.8" width="311.3" height="1297.5" rx="155.65"/><rect x="4464.6" y="-0.0" width="311.3" height="312.3" rx="155.65"/></g></svg></div>
   <h2>Quem vai assistir?</h2>
   <div class="profs" id="profs"></div>
-  <p class="who-hint">Os perfis e os PINs vêm do celular pela sincronização da casa</p>
-  <p class="who-ver">Plei TV 2.5.0</p>
+  <p class="who-hint">Plei TV 2.5.0</p>
 </section>
 <section class="layer" id="pin"></section>
 
@@ -1661,7 +1662,7 @@ restoreSt();
 <script>
 /* mostra no canto qual casca está instalada (ajuda a saber se a TV pegou a versão nova) */
 (function(){var base=null,n=0;function lab(){var w=document.querySelectorAll('#who *'),e=null;for(var i=0;i<w.length;i++){if(w[i].children.length===0&&/^Plei TV /.test(w[i].textContent)){e=w[i];break}}
-  if(e){if(base===null)base=e.textContent;var S=window.PLEI_SHELL,L=window.PleiLive;e.textContent=base+' · casca '+(S?S.v+' ('+S.src+')':'1.1')+(L&&L.on?' · '+L.ch().length+' canais':window.PleiLiveErr?' · canais: '+window.PleiLiveErr:'')}
+  if(e){if(base===null)base=e.textContent;var S=window.PLEI_SHELL,L=window.PleiLive;e.textContent=base+(L&&L.on?' · '+L.ch().length+' canais':window.PleiLiveErr?' · canais: '+window.PleiLiveErr:'')}
   if(++n<15)setTimeout(lab,2000)}setTimeout(lab,1500)})();
 </script>
 </body>
