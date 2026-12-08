@@ -168,6 +168,98 @@ window.PleiLive={on:on,order:order,sday:function(){spLoad();return sday()},spLoa
 if(acc&&house)setTimeout(refresh,on?20000:500);
 })();
 </script>
+<script>/* Plei TV: modo futebol de verdade (jogos dos canais da lista + football-data.org e API-Football, igual ao celular) */
+(function(){
+function ld(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function dv(k){var d=ld('plei.tv.d.'+k);return d&&d.v!==undefined?d.v:null}
+var KEYS=dv('keys')||{},house=ld('plei.tv.house');
+var norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+var QRX=/[\s\-|]*[\[(]?(\b(fhd|full ?hd|uhd|4k|hd|sd|hevc|h\.?265|1080p?|720p?|60fps|alt(ernativo)?\s*\d*|backup|op[cç][aã]o\s*\d)\b|[¹²³⁴⁵⁶⁷⁸⁹])[\])]?/gi;
+const MRX=/^(?:\d+\s*[-:.]?\s*)?(.+?)\s+(?:x|vs\.?|v)\s+(.+?)(?:\s*[-–|]\s*|\s+)(\d{1,2})\s*[:h]\s*(\d{2})\b(.*)$/i;
+
+const tcase=s=>s===s.toUpperCase()?s.toLowerCase().replace(/(^|[\s\-/.(])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()).replace(/\b(De|Da|Do|Dos|Das|E)\b/g,w=>w.toLowerCase()).replace(/\b(Fc|Ec|Sc|Afc|Rb|Psg|Ac|Cf)\b/g,w=>w.toUpperCase()):s;
+
+function parseMatch(n){const m=String(n).replace(/[⚽🏆]/g,'').match(MRX);if(!m)return null;const clean=t=>t.replace(/\s*[\[(].*?[\])]\s*/g,' ').replace(QRX,' ').replace(/\s+/g,' ').trim();
+  const d=new Date();d.setHours(+m[3],+m[4],0,0);const via=String(m[5]||'').replace(/[\[\]()|\-–:]/g,' ').replace(/\s+/g,' ').trim();
+  return {a:tcase(clean(m[1])),b:tcase(clean(m[2])),t:d.getTime(),via:via.length>1?via:''}}
+const TALIAS=[[/\bmil[aã]o\b/g,'milan'],[/\bn[aá]poles\b/g,'napoli'],[/\bsevilha\b/g,'sevilla'],[/\bmadri\b/g,'madrid'],[/\bmunique\b/g,'munchen'],[/\bbayern de munique\b/g,'bayern munchen'],[/\bjuventus de turim\b/g,'juventus'],[/\bbetis\b/g,'real betis'],[/\bcelta de vigo\b/g,'celta'],[/\bfiorentina\b/g,'fiorentina'],[/\blazio\b/g,'lazio'],[/\bmarselha\b/g,'marseille'],[/\blion\b/g,'lyon'],[/\bm[oô]naco\b/g,'monaco'],[/\bbrighton\b/g,'brighton hove'],[/\bwolves\b/g,'wolverhampton']];
+
+const tn=s=>{let z=norm(s);TALIAS.forEach(([a,b])=>z=z.replace(a,b));return tn0(z)};
+
+const tn0=s=>norm(s).replace(/[^a-z0-9 ]/g,' ').replace(/\b(fc|ec|sc|afc|cf|ac|cd|sv|fk|ss|as|sl|cr|club|clube|de|da|do|del|futebol|regatas|esporte|esportivo|sport|calcio|1)\b/g,' ').replace(/\s+/g,' ').trim();
+
+function sameTeam(x,api){const a=tn(x);if(!a||!api)return false;for(const n of [api.name,api.shortName,api.tla].filter(Boolean)){const b=tn(n);if(!b)continue;if(a===b||(a.length>=4&&b.includes(a))||(b.length>=4&&a.includes(b)))return true;const fa=a.split(' ')[0],fb=b.split(' ')[0];if(fa.length>=5&&fa===fb)return true}return false}
+const AF_FD=new Set(['Brasileirão','Premier League','La Liga','Serie A','Bundesliga','Ligue 1','Champions League','Eredivisie','Liga Portugal','Championship','Copa do Mundo','Eurocopa']);
+
+const AF_NAME=(l)=>l.country==='Brazil'?({'Serie A':'Brasileirão','Serie B':'Brasileirão Série B','Copa Do Brasil':'Copa do Brasil','Copa do Brasil':'Copa do Brasil','Paulista - A1':'Paulistão','Carioca - 1':'Carioca','Mineiro - 1':'Mineiro','Gaúcho - 1':'Gauchão','Supercopa do Brasil':'Supercopa do Brasil'}[l.name]||l.name):({'CONMEBOL Libertadores':'Libertadores','CONMEBOL Sudamericana':'Sul-Americana','CONMEBOL Recopa':'Recopa Sul-Americana','FIFA Intercontinental Cup':'Copa Intercontinental','UEFA Europa League':'Europa League','UEFA Europa Conference League':'Conference League','FIFA Club World Cup':'Mundial de Clubes'}[l.name]||l.name);
+
+const AF_OK=l=>!/women|feminin|u-?1\d|u-?2\d|sub-?\d\d|youth|reserve/i.test(l.name)&&((l.country==='Brazil'&&/^(Serie A|Copa Do Brasil|Copa do Brasil|Supercopa do Brasil|Paulista - A1)$/.test(l.name))||/^CONMEBOL (Libertadores|Sudamericana|Recopa)$|^UEFA (Europa|Europa Conference) League$|^FIFA (Club World Cup|Intercontinental Cup)$/.test(l.name));
+
+const AF_ST=s=>/^(NS|TBD)$/.test(s)?'TIMED':/^(1H|HT|2H|ET|BT|P|LIVE|INT|SUSP)$/.test(s)?'IN_PLAY':/^(FT|AET|PEN|AWD|WO)$/.test(s)?'FINISHED':'POSTPONED';
+
+function afMap(f){const n=AF_NAME(f.league);return {id:'af'+f.fixture.id,af:1,utcDate:f.fixture.date,status:AF_ST(f.fixture.status.short),competition:{name:n,emblem:f.league.logo},homeTeam:{name:f.teams.home.name,shortName:f.teams.home.name,crest:f.teams.home.logo},awayTeam:{name:f.teams.away.name,shortName:f.teams.away.name,crest:f.teams.away.logo},score:{fullTime:{home:f.goals.home,away:f.goals.away}}}}
+const ymd=t=>{const d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+
+const MAIN_LG=new Set(['Brasileirão','Copa do Brasil','Supercopa do Brasil','Paulistão','Libertadores','Sul-Americana','Recopa Sul-Americana','CONMEBOL Recopa','Champions League','Europa League','Conference League','Mundial de Clubes','Copa Intercontinental','FIFA Intercontinental Cup','Premier League','La Liga','Serie A','Bundesliga','Ligue 1','Liga Portugal','Eredivisie','Copa do Mundo','Eurocopa','Copa América','FIFA World Cup','European Championship','Copa America']);
+
+const LGC={'Brasileirão':'#00A859','Copa do Brasil':'#0B4EA2','Sul-Americana':'#0E6B3B','Brasileirão Série B':'#1F7A3A','Paulistão':'#C8102E','Copa del Rey':'#B8001F','Coppa Italia':'#0066B3','FA Cup':'#E4002B','Europa League':'#F68E1E','Conference League':'#00B140','Libertadores':'#B8892D','Premier League':'#5A1E8C','La Liga':'#E8412E','Champions League':'#1B3A8C','Serie A':'#0A7E3E','Bundesliga':'#D20515','Ligue 1':'#1A2C5B','Eredivisie':'#E3452F','Liga Portugal':'#00534E','Championship':'#2E3F8F'};
+
+const lgName=c=>({'Campeonato Brasileiro Série A':'Brasileirão','Primera Division':'La Liga','UEFA Champions League':'Champions League','Copa Libertadores':'Libertadores','Primeira Liga':'Liga Portugal'}[c&&c.name]||(c&&c.name)||'');
+
+function getJSON(u,h){return fetch(u,{headers:h||{}}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}
+var FD={at:0,list:[]},FDX={at:0,past:[],fut:[]},AF={days:ld('plei.tv.afdays')||{}},ST={},R=null,busy=0;
+var fdk=(KEYS.fd||'').trim(),afk=(KEYS.af||'').trim();
+function d10(t){return new Date(t).toISOString().slice(0,10)}
+function fdLoad(){if(!fdk||Date.now()-FD.at<3*60e3)return Promise.resolve();var now=Date.now();
+  return getJSON('https://api.football-data.org/v4/matches?dateFrom='+d10(now-864e5)+'&dateTo='+d10(now+864e5),{'X-Auth-Token':fdk}).then(function(r){FD={at:Date.now(),list:(r&&r.matches)||[]}}).catch(function(){FD.at=Date.now()-2*60e3})}
+function fdxLoad(){if(!fdk||Date.now()-FDX.at<30*60e3)return Promise.resolve();FDX.at=Date.now();var now=Date.now(),h={'X-Auth-Token':fdk};
+  return Promise.all([getJSON('https://api.football-data.org/v4/matches?dateFrom='+d10(now-9*864e5)+'&dateTo='+d10(now),h),getJSON('https://api.football-data.org/v4/matches?dateFrom='+d10(now+864e5)+'&dateTo='+d10(now+10*864e5),h)])
+    .then(function(a){FDX.past=(a[0]&&a[0].matches)||[];FDX.fut=(a[1]&&a[1].matches)||[]}).catch(function(){FDX.at=Date.now()-25*60e3})}
+// API-Football: 100 consultas por dia na chave inteira; cada dia fica guardado aqui e é consultado pouco (mesma regra do celular)
+function afDay(off){if(!afk)return Promise.resolve([]);var day=ymd(Date.now()+off*864e5),c=AF.days[day],now=Date.now();
+  var live=c&&c.list.some(function(x){return x.status!=='FINISHED'&&x.status!=='POSTPONED'}),ttl=off===0?(live?30:60)*60e3:12*3600e3;
+  if(c&&now-c.at<ttl)return Promise.resolve(c.list);
+  return getJSON('https://v3.football.api-sports.io/fixtures?date='+day+'&timezone=America/Sao_Paulo',{'x-apisports-key':afk}).then(function(r){
+    var list=((r&&r.response)||[]).filter(function(f){return AF_OK(f.league)}).map(afMap).filter(function(x){return !AF_FD.has(x.competition.name)||!fdk});
+    AF.days[day]={at:now,list:list};var keep={};Object.keys(AF.days).sort().reverse().slice(0,10).forEach(function(d){keep[d]=AF.days[d]});AF.days=keep;sv('plei.tv.afdays',keep);return list}).catch(function(){return c?c.list:[]})}
+var afAll=function(){return Object.keys(AF.days).reduce(function(a,d){return a.concat(AF.days[d].list)},[])};
+var isMain=function(x){return MAIN_LG.has(lgName(x.competition))};
+function fdAll(){var m=new Map;FDX.past.concat(FD.list,FDX.fut,afAll()).filter(isMain).forEach(function(x){m.set(x.id,x)});return Array.from(m.values())}
+var hm=function(t){var d=new Date(t);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)};
+var dayKey=function(t){var d=new Date(t);d.setHours(0,0,0,0);return d.getTime()};
+function dlab(t){var n=Math.round((dayKey(t)-dayKey(Date.now()))/864e5);return n===0?'Hoje':n===1?'Amanhã':new Date(t).toLocaleDateString('pt-BR',{weekday:'long'}).replace(/-feira/,'').replace(/^./,function(c){return c.toUpperCase()})}
+var CREST={};function setCrest(n,t){if(t&&t.crest&&n)CREST[norm(n)]=t.crest}
+// jogos: canais com "A x B - hora" no nome, completados com liga, placar e situação das APIs
+function games(){var P=window.__P;if(!P)return [];var now=Date.now(),api=FD.list.concat(((AF.days[ymd(now)]||{}).list||[]),((AF.days[ymd(now-864e5)]||{}).list||[])),by=new Map,out=[];
+  P.CH.forEach(function(c,ci){var m=parseMatch(c.name);if(!m)return;var near=function(x){return Math.abs(Date.parse(x.utcDate)-m.t)<=25*60e3};
+    var am=api.filter(function(x){return x.homeTeam&&x.awayTeam&&((sameTeam(m.a,x.homeTeam)&&sameTeam(m.b,x.awayTeam))||(sameTeam(m.a,x.awayTeam)&&sameTeam(m.b,x.homeTeam)))})[0]
+      ||api.filter(function(x){return x.homeTeam&&x.awayTeam&&near(x)&&(sameTeam(m.a,x.homeTeam)||sameTeam(m.b,x.awayTeam)||sameTeam(m.a,x.awayTeam)||sameTeam(m.b,x.homeTeam))})[0];
+    var t=m.t,st;if(am){t=Date.parse(am.utcDate);st=/IN_PLAY|PAUSED|LIVE/.test(am.status)?'live':am.status==='FINISHED'?'done':'next'}else st=now<t-10*60e3?'next':now<t+135*60e3?'live':'done';
+    if(st==='done')return;var key=am?'api'+am.id:tn(m.a)+'|'+tn(m.b)+'|'+new Date(m.t).getHours();if(by.has(key))return;
+    var h=am?(am.homeTeam.shortName||am.homeTeam.name):m.a,a=am?(am.awayTeam.shortName||am.awayTeam.name):m.b;if(am){setCrest(h,am.homeTeam);setCrest(a,am.awayTeam)}
+    var g={h:h,a:a,lg:am?lgName(am.competition):'',st:st,ini:hm(t),at:dlab(t)+' · '+hm(t),ch:ci,t:t};by.set(key,g);out.push(g)});
+  return out.sort(function(x,y){return (x.st==='live'?0:1)-(y.st==='live'?0:1)||x.t-y.t})}
+function results(){var out=[],t0=dayKey(Date.now());fdAll().forEach(function(x){if(x.status!=='FINISHED')return;var sc=(x.score&&x.score.fullTime)||{},h=x.homeTeam.shortName||x.homeTeam.name,a=x.awayTeam.shortName||x.awayTeam.name;setCrest(h,x.homeTeam);setCrest(a,x.awayTeam);
+    var k=dayKey(Date.parse(x.utcDate));out.push({h:h,a:a,lg:lgName(x.competition),sh:sc.home||0,sa:sc.away||0,d:k===t0?'hoje':String(k),k:k})});return out}
+function ligas(gs,rs){var s={};gs.forEach(function(g){if(g.lg)s[g.lg]=1});rs.forEach(function(r){if(r.lg)s[r.lg]=1});FDX.fut.concat(afAll()).filter(isMain).forEach(function(x){s[lgName(x.competition)]=1});
+  var ord=Object.keys(LGC);return Object.keys(s).filter(function(l){return MAIN_LG.has(l)}).sort(function(a,b){return ((ord.indexOf(a)+1)||99)-((ord.indexOf(b)+1)||99)||a.localeCompare(b)})}
+function fill(){if(!R)return;var gs=games(),rs=results(),lg=ligas(gs,rs);R.GAMES.length=0;Array.prototype.push.apply(R.GAMES,gs);R.RES.length=0;Array.prototype.push.apply(R.RES,rs);
+  R.LIGAS.length=0;Array.prototype.push.apply(R.LIGAS,lg);Object.keys(R.BRACK).forEach(function(k){delete R.BRACK[k]});R.redraw()}
+var loading=null,lastL=0;function load(force){if(loading)return loading;if(!force&&Date.now()-lastL<60000)return Promise.resolve();lastL=Date.now();busy=1;loading=Promise.all([fdLoad(),fdxLoad()]).then(function(){return afDay(0)}).then(function(){return afDay(1)}).then(function(){busy=0;loading=null;fill()},function(){busy=0;loading=null;fill()});return loading}
+// classificação (football-data, campeonatos de pontos corridos)
+var FDC={'Brasileirão':'BSA','Premier League':'PL','La Liga':'PD','Serie A':'SA','Bundesliga':'BL1','Ligue 1':'FL1','Liga Portugal':'PPL','Eredivisie':'DED','Championship':'ELC'};
+function needStand(lg){if(!R||!fdk||!FDC[lg])return;var s=ST[lg];if(s&&(s.busy||Date.now()-s.at<30*60e3))return;ST[lg]={busy:1,at:Date.now()};
+  getJSON('https://api.football-data.org/v4/competitions/'+FDC[lg]+'/standings',{'X-Auth-Token':fdk}).then(function(r){var tb=((r&&r.standings)||[]).filter(function(x){return x.type==='TOTAL'})[0];
+    if(tb){R.STAND[lg]=tb.table.map(function(z){var n=z.team.shortName||z.team.name;setCrest(n,z.team);return [n,z.points,z.playedGames]})}ST[lg]={at:Date.now()};R.redraw()}).catch(function(){ST[lg]={at:Date.now()}})}
+function lastRound(lg){var l=R?R.RES.filter(function(r){return r.lg===lg}):[];if(!l.length)return [];var k=Math.max.apply(null,l.map(function(r){return r.k}));return l.filter(function(r){return r.k===k})}
+function resLabel(lg){var l=lastRound(lg);if(!l.length)return 'Sem resultados recentes';var k=l[0].k,n=Math.round((dayKey(Date.now())-k)/864e5);return n===0?'Resultados de hoje':n===1?'Resultados de ontem':'Última rodada · '+new Date(k).toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'})}
+var on=!!(house&&(window.PleiLive&&PleiLive.on));
+window.PleiFut={on:on,bind:function(r){R=r},load:load,busy:function(){return !!busy},needStand:needStand,lastRound:lastRound,resLabel:resLabel,noKey:!fdk&&!afk,
+  crest:function(n){var u=CREST[norm(n)];return u?'<span class="cr" style="background:none"><img src="'+u+'" alt="" style="width:100%;height:100%;object-fit:contain" onerror="this.remove()"></span>':''}};
+setInterval(function(){if(R&&R.S&&R.S.sport&&R.S.view==='live'){FD.at=Math.min(FD.at,Date.now()-2*60e3);load(true)}},60000);
+})();
+</script>
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -1225,38 +1317,39 @@ function chList(){return S.sport?CH.filter(c=>c.cat==='Esportes'||/x |League|Lig
 const LCATS=(window.PleiLive&&PleiLive.cats())||['Abertos','Esportes','Notícias','Filmes','Infantil'],LIGAS=["Brasileirão", "Copa do Brasil", "Supercopa do Brasil", "Paulistão", "Libertadores", "Sul-Americana", "Recopa Sul-Americana", "Champions League", "Europa League", "Conference League", "Mundial de Clubes", "Premier League", "La Liga", "Serie A", "Bundesliga", "Ligue 1", "Liga Portugal", "Eredivisie"];
 S.catPin=S.catPin||[];S.catEdit=false;S.sport=false;S.liga='';
 // ---------- modo futebol: jogos ao vivo e próximos no lugar dos canais; campeonatos no lugar da programação ----------
-const GAMES=[{h:'Bayern',a:'Leverkusen',lg:'Bundesliga',st:'live',ini:'14:30',ch:6},{h:'Benfica',a:'Porto',lg:'Liga Portugal',st:'live',ini:'17:30',ch:7},{h:'Inter',a:'Napoli',lg:'Serie A',st:'next',at:'Hoje · 16:45',ch:3},{h:'PSG',a:'Lyon',lg:'Ligue 1',st:'next',at:'Hoje · 17:00',ch:0},{h:'Real Madrid',a:'Liverpool',lg:'Champions League',st:'next',at:'Terça · 17:00',ch:0},{h:'Ajax',a:'Feyenoord',lg:'Eredivisie',st:'next',at:'Domingo · 12:30',ch:6},{h:'Palmeiras',a:'São Paulo',lg:'Paulistão',st:'next',at:'Domingo · 16:00',ch:7},{h:'Flamengo',a:'Palmeiras',lg:'Brasileirão',st:'live',ini:'16:00',ch:7},{h:'Arsenal',a:'Manchester City',lg:'Premier League',st:'live',ini:'16:30',ch:0},{h:'Peñarol',a:'Flamengo',lg:'Libertadores',st:'live',ini:'19:00',ch:1},
+const GAMES=window.PleiFut&&PleiFut.on?[]:[{h:'Bayern',a:'Leverkusen',lg:'Bundesliga',st:'live',ini:'14:30',ch:6},{h:'Benfica',a:'Porto',lg:'Liga Portugal',st:'live',ini:'17:30',ch:7},{h:'Inter',a:'Napoli',lg:'Serie A',st:'next',at:'Hoje · 16:45',ch:3},{h:'PSG',a:'Lyon',lg:'Ligue 1',st:'next',at:'Hoje · 17:00',ch:0},{h:'Real Madrid',a:'Liverpool',lg:'Champions League',st:'next',at:'Terça · 17:00',ch:0},{h:'Ajax',a:'Feyenoord',lg:'Eredivisie',st:'next',at:'Domingo · 12:30',ch:6},{h:'Palmeiras',a:'São Paulo',lg:'Paulistão',st:'next',at:'Domingo · 16:00',ch:7},{h:'Flamengo',a:'Palmeiras',lg:'Brasileirão',st:'live',ini:'16:00',ch:7},{h:'Arsenal',a:'Manchester City',lg:'Premier League',st:'live',ini:'16:30',ch:0},{h:'Peñarol',a:'Flamengo',lg:'Libertadores',st:'live',ini:'19:00',ch:1},
   {h:'Corinthians',a:'Vasco da Gama',lg:'Copa do Brasil',st:'next',at:'Hoje · 21:30',ch:6},{h:'São Paulo',a:'Santos',lg:'Brasileirão',st:'next',at:'Amanhã · 16:00',ch:7},{h:'Real Madrid',a:'Atlético',lg:'La Liga',st:'next',at:'Amanhã · 17:00',ch:3},{h:'Boca Juniors',a:'Palmeiras',lg:'Libertadores',st:'next',at:'Quarta · 21:30',ch:1}];
 S.gm=0;
-const crest=n=>`<span class="cr" style="--h:${hue(n)}">${esc(n.split(' ').map(w=>w[0]).join('').slice(0,2))}</span>`;
+const crest=n=>(window.PleiFut&&PleiFut.crest(n))||`<span class="cr" style="--h:${hue(n)}">${esc(n.split(' ').map(w=>w[0]).join('').slice(0,2))}</span>`;
 const gList=()=>GAMES.map((g,i)=>({...g,i})).filter(g=>!S.liga||g.lg===S.liga);
 function gamesHtml(){const L=gList(),lv=L.filter(g=>g.st==='live'),nx=L.filter(g=>g.st!=='live');const row=g=>`<button class="gm ${g.st} ${S.gm===g.i?'cur':''}" data-f data-gm="${g.i}" ${g.st==='live'?`data-live="${g.ch}"`:''}><span class="gl2">${lgI(g.lg)}${lgN(g.lg)}</span>
     <span class="tm">${crest(g.h)}<b>${esc(g.h)}</b></span><span class="tm">${crest(g.a)}<b>${esc(g.a)}</b></span>
     <span class="gs"><span>${g.st==='live'?`<i class="lvd"></i>Ao vivo`:esc(g.at)}</span>${g.st==='live'?`<small>Desde ${g.ini}</small>`:''}<small>Canal ${CH[g.ch].n}</small></span></button>`;
-  return (lv.length?`<h5 class="gh">Ao vivo agora</h5>${lv.map(row).join('')}`:'')+(nx.length?`<h5 class="gh">Próximos jogos</h5>${nx.map(row).join('')}`:'')||'<h5 class="gh">Ao vivo agora</h5><p class="gh" style="font-weight:500">Nenhum jogo ao vivo agora.</p>'}
-function futPv(){const g=GAMES[S.gm]||GAMES[0],c=CH[g.ch];$('#pv').innerHTML=`${tvV(g.ch*9)}<span class="lv"><i></i>${g.st==='live'?'Ao vivo · desde '+g.ini:esc(g.at)}</span><div class="inf sb"><span class="lgx">${esc(g.lg)} · Canal ${c.n} ${esc(c.name)}</span>
+  return (lv.length?`<h5 class="gh">Ao vivo agora</h5>${lv.map(row).join('')}`:'')+(nx.length?`<h5 class="gh">Próximos jogos</h5>${nx.map(row).join('')}`:'')||'<h5 class="gh">Ao vivo agora</h5><p class="gh" style="font-weight:500">'+(window.PleiFut&&PleiFut.on&&PleiFut.busy()?'Carregando os jogos…':'Nenhum jogo nos canais da lista agora.')+'</p>'}
+function futPv(){const g=GAMES[S.gm]||GAMES[0];if(!g){$('#pv').innerHTML='<div class="inf"><p>'+(window.PleiFut&&PleiFut.busy()?'Carregando os jogos…':'Nenhum jogo nos canais da lista agora')+'</p></div>';return}const c=CH[g.ch];$('#pv').innerHTML=`${window.PleiLive&&PleiLive.on?(c.img?`<img class="pvlogo" src="${c.img}" alt="">`:''):tvV(g.ch*9)}<span class="lv"><i></i>${g.st==='live'?'Ao vivo · desde '+g.ini:esc(g.at)}</span><div class="inf sb"><span class="lgx">${esc(g.lg)} · Canal ${c.n} ${esc(c.name)}</span>
   <div class="score">${crest(g.h)}<b>${esc(g.h)}</b><span class="vs">×</span><b>${esc(g.a)}</b>${crest(g.a)}</div></div>`;tvVSeek($('#pv'));if(g.st!=='live'){const v=$('#pv video');if(v)v.style.opacity='.5'}
   $$('#chl .gm').forEach(b=>b.classList.toggle('cur',Number(b.dataset.gm)===S.gm))}
 // resultados: sem filtro, os jogos que já terminaram hoje; com um campeonato, os resultados da rodada dele
-const RES=[{h:'Flamengo',a:'Palmeiras',lg:'Supercopa do Brasil',sh:2,sa:1,d:'hoje'},{h:'Corinthians',a:'Santos',lg:'Paulistão',sh:1,sa:0,d:'hoje'},{h:'São Paulo',a:'Bragantino',lg:'Paulistão',sh:2,sa:2,d:'hoje'},{h:'Racing',a:'Cruzeiro',lg:'Sul-Americana',sh:1,sa:1,d:'hoje'},{h:'Botafogo',a:'Racing',lg:'Recopa Sul-Americana',sh:2,sa:0,d:'hoje'},{h:'Real Madrid',a:'Bayern',lg:'Champions League',sh:3,sa:2,d:'hoje'},{h:'PSG',a:'Inter',lg:'Champions League',sh:1,sa:0,d:'hoje'},{h:'Roma',a:'Porto',lg:'Europa League',sh:2,sa:1,d:'hoje'},{h:'Chelsea',a:'Betis',lg:'Conference League',sh:4,sa:1,d:'hoje'},{h:'Chelsea',a:'PSG',lg:'Mundial de Clubes',sh:3,sa:0,d:'hoje'},{h:'Inter',a:'Milan',lg:'Serie A',sh:2,sa:0,d:'hoje'},{h:'Napoli',a:'Juventus',lg:'Serie A',sh:1,sa:1,d:'hoje'},{h:'Bayern',a:'Dortmund',lg:'Bundesliga',sh:3,sa:1,d:'hoje'},{h:'Leverkusen',a:'Leipzig',lg:'Bundesliga',sh:2,sa:2,d:'hoje'},{h:'PSG',a:'Marseille',lg:'Ligue 1',sh:2,sa:0,d:'hoje'},{h:'Benfica',a:'Sporting',lg:'Liga Portugal',sh:1,sa:1,d:'hoje'},{h:'Porto',a:'Braga',lg:'Liga Portugal',sh:2,sa:1,d:'hoje'},{h:'Ajax',a:'PSV',lg:'Eredivisie',sh:1,sa:2,d:'hoje'},{h:'Feyenoord',a:'AZ',lg:'Eredivisie',sh:3,sa:0,d:'hoje'},{h:'Grêmio',a:'Mirassol',lg:'Brasileirão',sh:1,sa:0,d:'hoje'},{h:'Bahia',a:'Mineiro',lg:'Brasileirão',sh:2,sa:1,d:'hoje'},{h:'Clube do Remo',a:'Corinthians',lg:'Brasileirão',sh:0,sa:3,d:'hoje'},{h:'Cruzeiro',a:'Internacional',lg:'Brasileirão',sh:3,sa:2,d:'hoje'},{h:'Vasco da Gama',a:'Vitória',lg:'Brasileirão',sh:3,sa:0,d:'hoje'},{h:'Paranaense',a:'São Paulo',lg:'Brasileirão',sh:1,sa:1,d:'hoje'},{h:'Palmeiras',a:'Coritiba',lg:'Brasileirão',sh:1,sa:1,d:'hoje'},{h:'Bragantino',a:'Fluminense',lg:'Brasileirão',sh:2,sa:1,d:'hoje'},{h:'Santos',a:'Botafogo',lg:'Brasileirão',sh:4,sa:0,d:'hoje'},{h:'Flamengo',a:'Chapecoense',lg:'Brasileirão',sh:0,sa:0,d:'hoje'},
+const RES=window.PleiFut&&PleiFut.on?[]:[{h:'Flamengo',a:'Palmeiras',lg:'Supercopa do Brasil',sh:2,sa:1,d:'hoje'},{h:'Corinthians',a:'Santos',lg:'Paulistão',sh:1,sa:0,d:'hoje'},{h:'São Paulo',a:'Bragantino',lg:'Paulistão',sh:2,sa:2,d:'hoje'},{h:'Racing',a:'Cruzeiro',lg:'Sul-Americana',sh:1,sa:1,d:'hoje'},{h:'Botafogo',a:'Racing',lg:'Recopa Sul-Americana',sh:2,sa:0,d:'hoje'},{h:'Real Madrid',a:'Bayern',lg:'Champions League',sh:3,sa:2,d:'hoje'},{h:'PSG',a:'Inter',lg:'Champions League',sh:1,sa:0,d:'hoje'},{h:'Roma',a:'Porto',lg:'Europa League',sh:2,sa:1,d:'hoje'},{h:'Chelsea',a:'Betis',lg:'Conference League',sh:4,sa:1,d:'hoje'},{h:'Chelsea',a:'PSG',lg:'Mundial de Clubes',sh:3,sa:0,d:'hoje'},{h:'Inter',a:'Milan',lg:'Serie A',sh:2,sa:0,d:'hoje'},{h:'Napoli',a:'Juventus',lg:'Serie A',sh:1,sa:1,d:'hoje'},{h:'Bayern',a:'Dortmund',lg:'Bundesliga',sh:3,sa:1,d:'hoje'},{h:'Leverkusen',a:'Leipzig',lg:'Bundesliga',sh:2,sa:2,d:'hoje'},{h:'PSG',a:'Marseille',lg:'Ligue 1',sh:2,sa:0,d:'hoje'},{h:'Benfica',a:'Sporting',lg:'Liga Portugal',sh:1,sa:1,d:'hoje'},{h:'Porto',a:'Braga',lg:'Liga Portugal',sh:2,sa:1,d:'hoje'},{h:'Ajax',a:'PSV',lg:'Eredivisie',sh:1,sa:2,d:'hoje'},{h:'Feyenoord',a:'AZ',lg:'Eredivisie',sh:3,sa:0,d:'hoje'},{h:'Grêmio',a:'Mirassol',lg:'Brasileirão',sh:1,sa:0,d:'hoje'},{h:'Bahia',a:'Mineiro',lg:'Brasileirão',sh:2,sa:1,d:'hoje'},{h:'Clube do Remo',a:'Corinthians',lg:'Brasileirão',sh:0,sa:3,d:'hoje'},{h:'Cruzeiro',a:'Internacional',lg:'Brasileirão',sh:3,sa:2,d:'hoje'},{h:'Vasco da Gama',a:'Vitória',lg:'Brasileirão',sh:3,sa:0,d:'hoje'},{h:'Paranaense',a:'São Paulo',lg:'Brasileirão',sh:1,sa:1,d:'hoje'},{h:'Palmeiras',a:'Coritiba',lg:'Brasileirão',sh:1,sa:1,d:'hoje'},{h:'Bragantino',a:'Fluminense',lg:'Brasileirão',sh:2,sa:1,d:'hoje'},{h:'Santos',a:'Botafogo',lg:'Brasileirão',sh:4,sa:0,d:'hoje'},{h:'Flamengo',a:'Chapecoense',lg:'Brasileirão',sh:0,sa:0,d:'hoje'},
   {h:'Fluminense',a:'Athletico',lg:'Copa do Brasil',sh:1,sa:1,d:'hoje'},{h:'Botafogo',a:'Ceará',lg:'Copa do Brasil',sh:2,sa:0,d:'hoje'},
   {h:'Arsenal',a:'Brentford',lg:'Premier League',sh:2,sa:0,d:'hoje'},{h:'Manchester City',a:'Everton',lg:'Premier League',sh:3,sa:1,d:'hoje'},{h:'Liverpool',a:'Wolves',lg:'Premier League',sh:2,sa:2,d:'hoje'},{h:'Chelsea',a:'Fulham',lg:'Premier League',sh:1,sa:0,d:'hoje'},{h:'Aston Villa',a:'Newcastle',lg:'Premier League',sh:3,sa:2,d:'hoje'},{h:'Tottenham',a:'Brighton',lg:'Premier League',sh:1,sa:1,d:'hoje'},{h:'West Ham',a:'Bournemouth',lg:'Premier League',sh:0,sa:2,d:'hoje'},{h:'Crystal Palace',a:'Nottingham',lg:'Premier League',sh:1,sa:1,d:'hoje'},{h:'Leeds',a:'Burnley',lg:'Premier League',sh:2,sa:1,d:'hoje'},{h:'Sunderland',a:'Manchester United',lg:'Premier League',sh:1,sa:3,d:'hoje'},
   {h:'Real Madrid',a:'Sevilla',lg:'La Liga',sh:3,sa:0,d:'hoje'},{h:'Barcelona',a:'Betis',lg:'La Liga',sh:2,sa:1,d:'hoje'},{h:'Atlético',a:'Valencia',lg:'La Liga',sh:1,sa:0,d:'hoje'},{h:'Girona',a:'Villarreal',lg:'La Liga',sh:2,sa:2,d:'hoje'},{h:'Athletic',a:'Real Sociedad',lg:'La Liga',sh:1,sa:1,d:'hoje'},{h:'Osasuna',a:'Mallorca',lg:'La Liga',sh:0,sa:1,d:'hoje'},{h:'Celta',a:'Getafe',lg:'La Liga',sh:2,sa:0,d:'hoje'},{h:'Rayo',a:'Alavés',lg:'La Liga',sh:1,sa:0,d:'hoje'},{h:'Espanyol',a:'Elche',lg:'La Liga',sh:1,sa:2,d:'hoje'},{h:'Levante',a:'Oviedo',lg:'La Liga',sh:0,sa:0,d:'hoje'},
   {h:'River Plate',a:'Nacional',lg:'Libertadores',sh:2,sa:1,d:'hoje'},{h:'Grêmio',a:'Estudiantes',lg:'Libertadores',sh:1,sa:0,d:'hoje'}];
-function champsHtml(){const _g=$('#gl');if(_g&&_g.dataset.lg!==(S.liga||'*')){_g.scrollTop=0;_g.dataset.lg=S.liga||'*'}const L=S.liga?RES.filter(r=>r.lg===S.liga):RES.filter(r=>r.d==='hoje');$('#gdT').textContent=S.liga?'Última rodada · quarta-feira, 02/12':'Resultados de hoje · '+L.length+' jogos';
+function champsHtml(){const _g=$('#gl');if(_g&&_g.dataset.lg!==(S.liga||'*')){_g.scrollTop=0;_g.dataset.lg=S.liga||'*'}const L=S.liga?(window.PleiFut&&PleiFut.on?PleiFut.lastRound(S.liga):RES.filter(r=>r.lg===S.liga)):RES.filter(r=>r.d==='hoje');$('#gdT').textContent=S.liga?(window.PleiFut&&PleiFut.on?PleiFut.resLabel(S.liga):'Última rodada · quarta-feira, 02/12'):'Resultados de hoje · '+L.length+' jogos';
   const by=new Map();L.slice().sort((x,y)=>LIGAS.indexOf(x.lg)-LIGAS.indexOf(y.lg)).forEach(r=>{if(!by.has(r.lg))by.set(r.lg,[]);by.get(r.lg).push(r)});let left=99;
   $('#gl').innerHTML=[...by.entries()].map(([lg,rs])=>{if(left<=0)return '';const take=rs.slice(0,left);left-=take.length;return `<div class="rcard"><div class="rch"><span>${lgI(lg)||'<i></i>'}${lgN(lg)}</span><small>Encerrado</small></div>${take.map(r=>`<div class="rsr" data-f><span class="rh ${r.sh>r.sa?'w':''}">${crest(r.h)}<b>${esc(r.h)}</b></span><strong>${r.sh} – ${r.sa}</strong><span class="ra ${r.sa>r.sh?'w':''}"><b>${esc(r.a)}</b>${crest(r.a)}</span></div>`).join('')}</div>`}).join('')||'<p class="gh">Nenhum jogo terminou ainda.</p>'}
 // classificação (pontos corridos) e chaveamento (mata-mata)
-const STAND={'Brasileirão':[['Flamengo',75,36],['Palmeiras',72,36],['Cruzeiro',69,36],['Mirassol',63,36],['Fluminense',60,36],['Botafogo',58,36],['Bahia',57,36],['São Paulo',53,36],['Corinthians',50,36],['Grêmio',49,36]],
+const STAND=window.PleiFut&&PleiFut.on?{}:{'Brasileirão':[['Flamengo',75,36],['Palmeiras',72,36],['Cruzeiro',69,36],['Mirassol',63,36],['Fluminense',60,36],['Botafogo',58,36],['Bahia',57,36],['São Paulo',53,36],['Corinthians',50,36],['Grêmio',49,36]],
   'Premier League':[['Arsenal',61,26],['Manchester City',59,26],['Liverpool',57,26],['Chelsea',49,26],['Aston Villa',47,26],['Newcastle',44,26],['Tottenham',41,26],['Brighton',39,26]],
   'La Liga':[['Real Madrid',58,25],['Barcelona',56,25],['Atlético',50,25],['Girona',44,25],['Betis',40,25],['Villarreal',38,25],['Sevilla',36,25],['Valencia',33,25]]};
 // mata-mata: fase atual e a próxima. Quem já se classificou entra no quadro da próxima fase.
 // fixed: chave fixa (Libertadores), o vencedor vai para a vaga certa; sem chave fixa (Copa do Brasil), os classificados esperam o sorteio
-const BRACK={'Copa do Brasil':{fixed:false,cur:'Quartas de final',next:'Semifinal',m:[['Corinthians','Vasco da Gama','Hoje 21:30',''],['Fluminense','Athletico','1 – 1 (4–3 pên.)','h'],['Botafogo','Ceará','2 – 0','h'],['Cruzeiro','Bahia','Quinta 20:00','']]},
+const BRACK=window.PleiFut&&PleiFut.on?{}:{'Copa do Brasil':{fixed:false,cur:'Quartas de final',next:'Semifinal',m:[['Corinthians','Vasco da Gama','Hoje 21:30',''],['Fluminense','Athletico','1 – 1 (4–3 pên.)','h'],['Botafogo','Ceará','2 – 0','h'],['Cruzeiro','Bahia','Quinta 20:00','']]},
   'Libertadores':{fixed:true,cur:'Oitavas de final',next:'Quartas de final',m:[['Peñarol','Flamengo','Ao vivo',''],['River Plate','Nacional','2 – 1','h'],['Boca Juniors','Palmeiras','Quarta 21:30',''],['Grêmio','Estudiantes','1 – 0','h']]}};
 S.stand=false;
-const stLg=()=>S.liga||(GAMES[S.gm]||GAMES[0]).lg;
-function standHtml(){const lg=stLg(),t=STAND[lg],b=BRACK[lg];
+if(window.PleiFut&&PleiFut.on)PleiFut.bind({S,GAMES,RES,STAND,BRACK,LIGAS,redraw:()=>{if(S.view==='live'&&S.sport){drawLive();if(F&&!document.body.contains(F))setF($('#lvChips .chip.on')||$('#lvChips .chip'))}}});
+const stLg=()=>S.liga||((GAMES[S.gm]||GAMES[0]||{}).lg)||'';
+function standHtml(){const lg=stLg();if(window.PleiFut&&PleiFut.on)PleiFut.needStand(lg);const t=STAND[lg],b=BRACK[lg];
   if(b){const tm=(n,w)=>`<span class="${w?'win':''}">${crest(n)}<b>${esc(n)}</b>${w?ic('check',16):''}</span>`,tbd=t=>`<span><i class="tbd">${esc(t)}</i></span>`,win=x=>x[3]==='h'?x[0]:x[3]==='a'?x[1]:'';
     const cur=b.m.map((x,i)=>`<div class="bm ${x[3]?'done':''}">${tm(x[0],x[3]==='h')}${tm(x[1],x[3]==='a')}<small class="${x[2]==='Ao vivo'?'lv2':''}">${esc(x[2])}</small></div>`).join('');
     let nx;if(b.fixed){nx='';for(let i=0;i<b.m.length;i+=2){const A=win(b.m[i]),B=win(b.m[i+1]);nx+=`<div class="bm">${A?tm(A):tbd('Vencedor de '+b.m[i][0]+' × '+b.m[i][1])}${B?tm(B):tbd('Vencedor de '+b.m[i+1][0]+' × '+b.m[i+1][1])}</div>`}}
@@ -1284,7 +1377,7 @@ function drawLive(){document.documentElement.classList.toggle('fut-on',S.sport);
   $('#lvChips').innerHTML=lvChips();
   let sd=$('#sdw');if(!sd){sd=document.createElement('div');sd.id='sdw';$('#lvChips').after(sd)}const sdOn=!S.sport&&S.cat==='Esportes';sd.innerHTML=sdOn?sdayHtml():'';$('#v-live').classList.toggle('sd-on',sdOn);
   let sb=$('#stb');if(!sb){sb=document.createElement('div');sb.id='stb';$('#v-live .guide').before(sb)}sb.innerHTML=S.sport?stBtnHtml():'';
-  if(S.sport){const L=gList();if(!L.some(g=>g.i===S.gm)&&L[0])S.gm=L[0].i;$('#chl').innerHTML=S.stand?standHtml():gamesHtml();futPv();champsHtml();return}
+  if(S.sport){if(window.PleiFut&&PleiFut.on)PleiFut.load();const L=gList();if(!L.some(g=>g.i===S.gm)&&L[0])S.gm=L[0].i;$('#chl').innerHTML=S.stand?standHtml():gamesHtml();futPv();champsHtml();return}
   $('#chl').innerHTML=chList().map(c=>{const i=CH.indexOf(c);return `<button class="ch ${S.ch===i?'cur':''}" data-f data-chi="${i}" data-live="${i}" style="--h:${c.h}"><span class="n">${c.n}</span><span class="lg">${esc(c.name.split(' ').map(w=>w[0]).join('').slice(0,2))}</span><span><b>${esc(c.name)}</b><small>${esc(c.now)}</small><span class="pb"><i style="width:${c.p*100}%"></i></span></span></button>`}).join('');drawPv();if(window.PleiLive&&PleiLive.on)PleiLive.epgFor([S.ch].concat(chList().map(c=>CH.indexOf(c))))}
 function drawPv(){const c=CH[S.ch];$('#pv').style.setProperty('--h',c.h);$('#pv').innerHTML=`${window.PleiLive&&PleiLive.on?(c.img?`<img class="pvlogo" src="${c.img}" alt="">`:''):tvV(S.ch*9)}<span class="lv"><i></i>Ao vivo · FHD</span><div class="inf"><b><em>${c.n}</em>${esc(c.name)}</b><p>${esc(c.now)}</p><div class="pb"><i style="width:${c.p*100}%"></i></div></div>`;
   $('#gdT').textContent=`Programação · ${c.n} ${c.name}`;const hrs=['20:00','21:30','22:15','23:40'],nx=['Pós-jogo','Jornal da Noite','Filme: Noites de Neon','Madrugada Esportiva'];
