@@ -1450,7 +1450,7 @@ const ro=new ResizeObserver(fit);ro.observe($('#tvwrap'));fit();
 // guarda onde você estava: ao recarregar o protótipo, volta para a mesma tela
 window.__P={CH:CH,S:S,drawLive:()=>{drawLive();if(F&&!document.body.contains(F))setF($('#lvChips .chip.on')||$('#chl .ch'))},failNow:failNow,noSignal:noSignal,qOf:qOf,drawPvInfo:c=>{const p=$('#pv .inf p');if(p)p.textContent=c.now;const b=$('#pv .inf .pb i');if(b)b.style.width=c.p*100+'%';$('#gl').innerHTML=PleiLive.guide(c)}};
 function saveSt(){try{localStorage.setItem('pleitv.st',JSON.stringify({layer:S.layer,view:S.view,prof:S.prof?PROF.indexOf(S.prof):-1,det:S.det&&S.det.id,pl:S.layer==='pl'?S.pl:null,ch:S.ch,cat:S.cat,hc:typeof hcI==='number'?hcI:0,season:S.season}))}catch(e){}}
-function restoreSt(){let o=null;try{o=JSON.parse(localStorage.getItem('pleitv.st')||'null')}catch(e){}
+function restoreSt(){drawWho();return;let o=null;try{o=JSON.parse(localStorage.getItem('pleitv.st')||'null')}catch(e){}
   if(!o||o.prof<0||!PROF[o.prof]||!['app','det','pl'].includes(o.layer)){drawWho();return}
   S.prof=PROF[o.prof];S.ch=o.ch||0;S.cat=o.cat||'Todos';hcI=o.hc||0;S.season=o.season||1;layer('app');go(o.view||'home');
   try{if(o.layer==='det'&&o.det)openDet(o.det);else if(o.layer==='pl'&&o.pl){if(o.det)openDet(o.det);openPl(o.pl)}}catch(e){}}
