@@ -348,7 +348,7 @@ function needStand(lg){if(AFL[lg])return afNeed(lg);if(!R||!fdk||!FDC[lg])return
 function lastRound(lg){var l=R?R.RES.filter(function(r){return r.lg===lg}):[];if(!l.length)return [];var k=Math.max.apply(null,l.map(function(r){return r.k}));return l.filter(function(r){return r.k===k})}
 function resLabel(lg){var l=lastRound(lg);if(!l.length)return 'Sem resultados recentes';var k=l[0].k,n=Math.round((dayKey(Date.now())-k)/864e5);return n===0?'Resultados de hoje':n===1?'Resultados de ontem':'Última rodada · '+new Date(k).toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'})}
 var on=!!(house&&(window.PleiLive&&PleiLive.on));
-window.PleiFut={on:on,bind:function(r){R=r;if(!filled){['GAMES','RES','LIGAS'].forEach(function(k){R[k].length=0});Object.keys(R.BRACK).forEach(function(k){delete R.BRACK[k]})}},load:load,busy:function(){return !!busy},needStand:needStand,msg:afMsg,lastRound:lastRound,resLabel:resLabel,noKey:!fdk&&!afk,
+window.PleiFut={on:on,bind:function(r){R=r;if(!filled){['GAMES','RES','LIGAS'].forEach(function(k){R[k].length=0});Object.keys(R.BRACK).forEach(function(k){delete R.BRACK[k]})}},load:load,busy:function(){return !!busy},needStand:needStand,msg:afMsg,ready:function(){return filled},lastRound:lastRound,resLabel:resLabel,noKey:!fdk&&!afk,
   crest:function(n){var u=CREST[norm(n)];return u?'<span class="cr crl" style="background:none;border:0;box-shadow:none;border-radius:0;display:grid;place-items:center"><img src="'+u+'" alt="" style="width:74%;height:74%;object-fit:contain" onerror="this.remove()"></span>':''}};
 setInterval(function(){if(R&&R.S&&R.S.sport&&R.S.view==='live'){FD.at=Math.min(FD.at,Date.now()-2*60e3);load(true)}},60000);
 })();
@@ -517,7 +517,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="brand"><svg class="bm" viewBox="0 0 2000 2000" aria-hidden="true"><g fill="currentColor"><rect x="186.67" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="625.12" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1063.58" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1502.03" y="155.11" width="311.3" height="1689.28" rx="155.65"/></g></svg>Plei</div>
   <h2>Quem vai assistir?</h2>
   <div class="profs" id="profs"></div>
-  <p class="who-hint">Plei TV 2.5.36</p>
+  <p class="who-hint">Plei TV 2.5.37</p>
 </section>
 <section class="layer" id="pin"></section>
 
@@ -1142,6 +1142,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .lgi[src*='iVBOR']{}
 .lgi{height:26px;width:auto;max-width:96px;object-fit:contain;flex:none}
 .chip.lgc2{display:inline-flex;align-items:center;gap:10px}
+.chip.lgload{display:inline-flex;align-items:center;gap:6px;color:var(--mu);pointer-events:none}.lgload i{width:7px;height:7px;border-radius:50%;background:currentColor;animation:lgld 1.2s infinite}.lgload i:nth-of-type(1){margin-left:6px}.lgload i:nth-of-type(2){animation-delay:.2s}.lgload i:nth-of-type(3){animation-delay:.4s}
+@keyframes lgld{0%,80%,100%{opacity:.25}40%{opacity:1}}
 .lgdot{width:10px;height:10px;border-radius:50%;background:#FF4D6A;flex:none}
 .chip.lgmore{background:#fff!important;border-color:#fff!important;color:#000!important}.chip.lgmore svg{stroke-width:2.6}
 .chip.lgmore.on{background:#22C55E!important;border-color:#22C55E!important;color:#04210F!important}
@@ -1609,6 +1611,7 @@ function lgOrd(){const I=lgInfo(),rk=l=>{const c=I[l];return !c?3:c.d===0?(c.liv
   return {top:L.filter(x=>x.r<3).map(x=>x.l),rest:L.filter(x=>x.r===3).map(x=>x.l),live:new Set(L.filter(x=>x.r===0).map(x=>x.l))}}
 function lvChips(){const all=S.sport?!S.liga:S.cat==='Todos',ball=`<button class="chip fi ball ${S.sport?'on':''}" data-f data-lv="sport" aria-label="${S.sport?'Sair do modo futebol':'Modo futebol'}"><img class="ballic" src="${BALL_IMG}" alt=""></button>`,
     fi=`<button class="chip fi ${all?'on':''}" data-f data-lv="all" aria-label="${all?'Todas':'Limpar filtro'}">${ic(all?'filter':'x',24)}</button>`;
+  if(S.sport&&!LIGAS.length&&window.PleiFut&&PleiFut.on&&!PleiFut.ready())return `<div class="chips lvbar">${ball}${fi}<span class="chip lgload">Carregando<i></i><i></i><i></i></span></div>`;
   if(S.sport){const O=lgOrd(),open=S.lgMore||O.rest.includes(S.liga),chip=l=>`<button class="chip lgc2 ${S.liga===l?'on':''}" data-f data-liga="${l}">${lgI(l)}${lgN(l)}${O.live.has(l)?'<i class="lgdot"></i>':''}</button>`;
     const more=O.top.length&&O.rest.length?`<button class="chip fi lgmore ${open?'on':''}" data-f data-lv="lgmore" aria-label="${open?'Menos competições':'Mais competições'}">${ic('plus',26)}</button>`:'';
     return `<div class="chips lvbar">${ball}${fi}${(O.top.length?O.top:O.rest).map(chip).join('')}${more}${more&&open?O.rest.map(chip).join(''):''}</div>`}
