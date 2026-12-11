@@ -58,17 +58,17 @@ function build(cats,streams){var cn={};cats.forEach(function(x){cn[String(x.cate
   streams.forEach(function(x){var n=x.name||'';var base=n.replace(QRX,' ').replace(/\s+/g,' ').trim()||n,pc=pcatOf(n,cn[String(x.category_id)]||''),k=pc+'|'+norm(base);
     var q=((n.match(/\b(fhd|full ?hd|uhd|4k|hd|sd|h\.?265|hevc)\b/i)||[])[1]||'').toUpperCase().replace(/FULL ?HD/,'FHD').replace(/H\.?265|HEVC/,'H265');
     var sup=(n.match(/[¹²³⁴⁵⁶⁷⁸⁹]/)||[])[0],alt=!!sup||/\balt(ernativo)?\b|backup|op[cç][aã]o\s*\d/i.test(n);if(alt)q=(q||'Padrão')+(sup||'²');
-    var g=m.get(k);if(!g){g={k:k,base:base,c:pc,vers:[]};m.set(k,g)}g.vers.push({q:q||'Padrão',id:x.stream_id,num:Number(x.num)||0,img:x.stream_icon||'',alt:alt})});
+    var g=m.get(k);if(!g){g={k:k,base:base,c:pc,vers:[]};m.set(k,g)}g.vers.push({q:q||'Padrão',id:x.stream_id,num:Number(x.num)||0,img:x.stream_icon||'',alt:alt,o:n})});
   var rows=[];m.forEach(function(g){var r=function(x){var i=QORD.indexOf(qBase(x));return i<0?9:i};
     g.vers.sort(function(a,b){return r(a.q)-r(b.q)||(a.alt-b.alt)||String(a.q).localeCompare(String(b.q))});var seen={};g.vers.forEach(function(v){seen[v.q]=(seen[v.q]||0)+1;if(seen[v.q]>1)v.q+=' '+seen[v.q]});
     var lab=(PCATS.filter(function(c){return c.id===g.c})[0]||{n:'Outros'}).n,num=Math.min.apply(null,g.vers.map(function(v){return v.num||99999}));
-    rows.push({n:num===99999?0:num,name:g.base,h:hue(g.base),cat:lab,now:'',p:0,vers:g.vers.map(function(v){return {q:v.q,id:v.id}}),img:(g.vers.filter(function(v){return v.img})[0]||{}).img||''})});
+    rows.push({n:num===99999?0:num,name:g.base,h:hue(g.base),cat:lab,now:'',p:0,vers:g.vers.map(function(v){return {q:v.q,id:v.id,o:v.o}}),img:(g.vers.filter(function(v){return v.img})[0]||{}).img||''})});
   rows.sort(function(a,b){return (a.n||99999)-(b.n||99999)||a.name.localeCompare(b.name)});return rows}
 function api(action){return fetch(acc.host.replace(/\/+$/,'')+'/player_api.php?username='+encodeURIComponent(acc.user)+'&password='+encodeURIComponent(acc.pass)+(action?'&action='+action:'')).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}
-function refresh(){if(!acc||!house)return;Promise.all([api(''),api('get_live_categories'),api('get_live_streams')]).then(function(a){var rows=build(a[1]||[],a[2]||[]);if(!rows.length)return;
+function refresh(){if(!acc||!house)return;if(cache&&cache.at&&Date.now()-cache.at<6*3600e3&&cache.rows&&cache.rows[0]&&cache.rows[0].vers[0].o!==undefined)return;Promise.all([api(''),api('get_live_categories'),api('get_live_streams')]).then(function(a){(window.calm||function(k,f){f()})('livelist',function(){var rows=build(a[1]||[],a[2]||[]);if(!rows.length)return;
   var fmts=((a[0]||{}).user_info||{}).allowed_output_formats||[];var first=!cache;cache={host:acc.host,user:acc.user,at:Date.now(),fmts:fmts,rows:rows};
   if(!sv('plei.tv.live',cache)){try{localStorage.removeItem('plei.tv.code')}catch(e){}sv('plei.tv.live',cache)}
-  if(first)location.reload()}).catch(function(e){window.PleiLiveErr=String(e&&e.message||e)})}
+  if(first)location.reload()})}).catch(function(e){window.PleiLiveErr=String(e&&e.message||e)})}
 var on=!!(acc&&house&&cache&&cache.rows&&cache.rows.length);
 // ---------- player ----------
 var cur=null,wd=0,bufT=0;
@@ -169,7 +169,7 @@ function sday(){var P=window.__P;if(!P)return [];var d0=new Date();d0.setHours(0
     var k=norm(x.t).replace(/ao vivo|\W/g,'');if(by[k])return;var pc=spParse(x.t),kind=(SP_KIND.filter(function(z){return z[1].test(x.t)})[0]||['Esporte'])[0],live=now>=x.s;
     by[k]=1;out.push({lg:pc.comp||kind,m:pc.ev,t:live?'Ao vivo':hm(x.s),live:live?1:0,ch:ci,s:x.s})})});
   return out.sort(function(x,y){return (y.live-x.live)||(x.s-y.s)})}
-function redrawSd(){var P=window.__P;if(P&&P.S&&P.S.view==='live'&&P.S.cat==='Esportes'&&!P.S.sport&&P.drawLive){var f=document.activeElement;P.drawLive()}}
+function redrawSd(){if(window.calm&&!redrawSd.go){calm('sd',function(){redrawSd.go=1;try{redrawSd()}finally{redrawSd.go=0}},400);return}var P=window.__P;if(P&&P.S&&P.S.view==='live'&&P.S.cat==='Esportes'&&!P.S.sport&&P.drawLive){var f=document.activeElement;P.drawLive()}}
 function order(CH,S){var pins=S.catPin||[],l=CH.slice();l.sort(function(a,b){var x=pins.indexOf(a.cat),y=pins.indexOf(b.cat);x=x<0?99:x;y=y<0?99:y;return x-y||(a.n||1e9)-(b.n||1e9)});
   if(S.chPin!=null&&CH[S.chPin]){var i=l.indexOf(CH[S.chPin]);if(i>0)l.unshift(l.splice(i,1)[0])}return l}
 
@@ -519,7 +519,7 @@ var INF={};function info(x){if(!TMK||!x||!x.real)return Promise.resolve(null);if
     return idp.then(function(id){if(!id)return null;return tm('/'+tt+'/'+id).then(function(d){var v={ov:d.overview||'',bd:d.backdrop_path?'https://image.tmdb.org/t/p/w780'+d.backdrop_path:'',gn:(d.genres||[]).slice(0,2).map(function(g){return g.name}).join(', ')};idb.set(key,{at:Date.now(),v:v});return v})})}).catch(function(){return null})}
 function load(){if(!on)return;idb.get('vod:'+acc.host+':'+acc.user).then(function(c){if(c&&c.items&&c.items.length){c.items.forEach(function(x){x.img=small(x.img);x.t=cleanName(x.t)||x.t});deliver(c.items)}
   if(c&&Date.now()-c.at<12*3600e3)return;setTimeout(function(){Promise.all([api('get_vod_categories'),api('get_vod_streams'),api('get_series_categories'),api('get_series')]).then(function(a){
-    var it=titles('movie',a[0],a[1]).concat(titles('series',a[2],a[3]));if(!it.length)return;idb.set('vod:'+acc.host+':'+acc.user,{at:Date.now(),items:it});deliver(it)}).catch(function(e){window.PleiVodErr=String(e&&e.message||e)})},c?8000:1500)})}
+    (window.calm||function(k,f){f()})('vodlist',function(){var it=titles('movie',a[0],a[1]).concat(titles('series',a[2],a[3]));if(!it.length)return;idb.set('vod:'+acc.host+':'+acc.user,{at:Date.now(),items:it});deliver(it)})}).catch(function(e){window.PleiVodErr=String(e&&e.message||e)})},c?8000:1500)})}
 function estr(T){var l=T.filter(function(x){return x.real&&x.k==='movie'&&x.st==='Estreias'}).sort(function(a,b){return b.add-a.add});
   if(l.length<6){var yy=new Date().getFullYear();l=T.filter(function(x){return x.real&&x.k==='movie'&&x.y>=yy-1}).sort(function(a,b){return b.y-a.y||b.add-a.add})}return l}
 window.PleiVod={on:on,home:home,info:info,detail:detail,episodes:episodes,bind:function(r){R=r;if(items)deliver(items)},estr:estr,newest:function(T,k){return T.filter(function(x){return x.real&&x.k===k}).sort(function(a,b){return b.add-a.add})}};
@@ -747,7 +747,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="brand"><svg class="bm" viewBox="0 0 2000 2000" aria-hidden="true"><g fill="currentColor"><rect x="186.67" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="625.12" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1063.58" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1502.03" y="155.11" width="311.3" height="1689.28" rx="155.65"/></g></svg>Plei</div>
   <h2>Quem vai assistir?</h2>
   <div class="profs" id="profs"></div>
-  <p class="who-hint">Plei TV 2.5.70</p>
+  <p class="who-hint">Plei TV 2.5.73</p>
 </section>
 <section class="layer" id="pin"></section>
 
@@ -1252,7 +1252,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .za.on{background:var(--fv);color:#2B1D05}.za.on.pn{background:var(--tv);color:#fff}
 .za.f{background:#fff;color:#000;transform:scale(1.06)}
 .zrow{display:flex;gap:14px}
-.zq{display:flex;gap:10px;align-items:center;width:0;min-width:calc(100% + 20px);overflow:hidden;padding:8px 10px;margin:-8px -10px;scroll-behavior:smooth}
+.zqn{display:block;margin-top:10px;font-size:18px;color:var(--mu);font-weight:600}.zq{display:flex;gap:10px;align-items:center;width:0;min-width:calc(100% + 20px);overflow:hidden;padding:8px 10px;margin:-8px -10px;scroll-behavior:smooth}
 .zq.more{-webkit-mask-image:linear-gradient(90deg,#000 78%,transparent);mask-image:linear-gradient(90deg,#000 78%,transparent)}
 .zq.more.end{-webkit-mask-image:linear-gradient(90deg,transparent,#000 22%);mask-image:linear-gradient(90deg,transparent,#000 22%)}
 .zqb{flex:none}.zq small{font-size:18px;color:var(--mu);font-weight:700;margin-right:4px}
@@ -1804,7 +1804,13 @@ function hcFill(){const L=HS();L.forEach((o,i)=>{if(o.id===undefined)return;cons
   PleiVod.detail(x).then(d=>{if(!d)return;['syn','bd','g','ci','d','rates','tp'].forEach(k=>{if(d[k]!=null&&d[k]!=='')x[k]=d[k]});if(x.tp&&/[^\u0000-\u024F\s\d\p{P}]/u.test(x.t))x.t=x.tp;const tr=$('#htrack');if(!tr||S.view!=='home')return;const old=tr.children[i];if(!old||old.dataset.open!==x.id)return;const wasF=F===old;
     old.insertAdjacentHTML('afterend',hcHtml(o,i));const nw=old.nextElementSibling;old.remove();if(wasF)setF(nw)})})}
 // quando os dados do TMDB chegam (em alta, gêneros, filmes curtos) a home se refaz, só se você estiver nos destaques
-function homeRefresh(){if(S.layer==='app'&&S.view==='home'&&(!F||F.closest('#hero')||F.closest('.rail'))){const inH=F&&F.closest('#hero');drawHome();if(inH){const tr=$('#htrack');if(tr&&tr.children[hcI])setF(tr.children[hcI])}}}
+// trabalho pesado em segundo plano espera você parar de apertar o controle (e junta pedidos repetidos num só)
+window.calm=window.calm||(()=>{let last=0;const Q={};addEventListener('keydown',()=>{last=Date.now()},true);
+  return (k,fn,min)=>{if(Q[k]){Q[k].fn=fn;return}const q=Q[k]={fn,t0:Date.now()};(function w(){const n=Date.now();if(n-q.t0<8000&&(n-last<900||n-q.t0<(min||250))){setTimeout(w,200);return}delete Q[k];try{q.fn()}catch(e){console.error(e)}})()}})();
+function homeRefresh(){calm('home',()=>{if(!(S.layer==='app'&&S.view==='home'&&(!F||F.closest('#hero')||F.closest('.rail'))))return;const inH=F&&F.closest('#hero'),oh=$('#hero'),ids=oh?[...oh.querySelectorAll('#htrack>[data-open]')].map(e=>e.dataset.open).join():'';drawHome();
+  /* o destaque não mudou: mantém o antigo (imagens já carregadas) em vez de refazer tudo */
+  const nh=$('#hero');if(oh&&nh&&ids&&ids===[...nh.querySelectorAll('#htrack>[data-open]')].map(e=>e.dataset.open).join())nh.replaceWith(oh);
+  if(inH){const tr=$('#htrack');if(tr&&tr.children[hcI])setF(tr.children[hcI])}},600)}
 const homeCh=()=>(window.PleiLive&&PleiLive.on&&S.chFav.size?[...S.chFav]:CH.slice(0,6).map((_,i)=>i)).filter(i=>CH[i]).map(i=>[CH[i],i]);
 function drawHome(){if(window.PleiLive&&PleiLive.on){PleiLive.applyProf(S,PROF);setTimeout(()=>PleiLive.epgFor(homeCh().map(x=>x[1]).concat(S.chPin!=null?[S.chPin]:[])),50)}if(window.PleiSync)PleiSync.applySeen();const x=S.hero,unseen=T.filter(z=>!S.seen[z.id]);const R=window.__VOD&&window.PleiVod&&PleiVod.home?(window.__HR=PleiVod.home()):null;
   $('#homeIn').innerHTML=`<div class="hcar hero" id="hero"><div class="htrack" id="htrack" style="transform:translateX(${-hcI*(1500+28)}px)">${HS().map(hcHtml).join('')}</div><div class="hdots" id="hdots">${HS().map((_,j)=>`<i class="${j===hcI?'on':''}"></i>`).join('')}</div></div>
@@ -1856,7 +1862,7 @@ const STAND=window.PleiFut&&PleiFut.on?{}:{'Brasileirão':[['Flamengo',75,36],['
 const BRACK=window.PleiFut&&PleiFut.on?{}:{'Copa do Brasil':{fixed:false,cur:'Quartas de final',next:'Semifinal',m:[['Corinthians','Vasco da Gama','Hoje 21:30',''],['Fluminense','Athletico','1 – 1 (4–3 pên.)','h'],['Botafogo','Ceará','2 – 0','h'],['Cruzeiro','Bahia','Quinta 20:00','']]},
   'Libertadores':{fixed:true,cur:'Oitavas de final',next:'Quartas de final',m:[['Peñarol','Flamengo','Ao vivo',''],['River Plate','Nacional','2 – 1','h'],['Boca Juniors','Palmeiras','Quarta 21:30',''],['Grêmio','Estudiantes','1 – 0','h']]}};
 S.stand=false;
-if(window.PleiFut&&PleiFut.on)PleiFut.bind({S,GAMES,RES,STAND,BRACK,LIGAS,redraw:()=>{if(S.view==='live'&&S.sport){drawLive();if(F&&!document.body.contains(F))setF($('#lvChips [data-liga].on')||$('#lvChips .chip.on')||$('#lvChips .chip'))}}});
+if(window.PleiFut&&PleiFut.on)PleiFut.bind({S,GAMES,RES,STAND,BRACK,LIGAS,redraw:()=>calm('fut',()=>{if(S.view==='live'&&S.sport){drawLive();if(F&&!document.body.contains(F))setF($('#lvChips [data-liga].on')||$('#lvChips .chip.on')||$('#lvChips .chip'))}},400)});
 const stLg=()=>S.liga||((GAMES[S.gm]||GAMES[0]||{}).lg)||'';
 function standHtml(){const lg=stLg();if(window.PleiFut&&PleiFut.on)PleiFut.needStand(lg);const t=STAND[lg],b=BRACK[lg];
   if(b){const tm=(n,w)=>`<span class="${w?'win':''}">${crest(n)}<b>${esc(n)}</b>${w?ic('check',16):''}</span>`,tbd=t=>`<span><i class="tbd">${esc(t)}</i></span>`,win=x=>x[3]==='h'?x[0]:x[3]==='a'?x[1]:'';
@@ -1953,7 +1959,9 @@ function drawDet(ask){if(window.PleiSync)PleiSync.applySeen();const x=S.det,isS=
   <div class="acts"><button class="b pri" data-f data-play="${x.id}">${ic('play')}${x.real?plLabel(x):isS?'Assistir T1 E4':'Assistir'}</button><span class="seenx ${S.seenMenu?'open':''}"><button class="b ic seen ${seenCls(x.id)}" data-f data-seen aria-label="Já assisti">${ic('eye')}</button>${S.seenMenu?`<button class="sx" data-f data-seenopt="e">Episódio${(()=>{const t=epTarget(x);return t?` · T${t.se} E${t.n}`:''})()}</button><button class="sx" data-f data-seenopt="s">Temporada ${S.season}</button><button class="sx" data-f data-seenopt="a">Série completa</button>${sr?`<button class="sx" data-f data-seenopt="x">Desmarcar</button>`:''}`:''}</span><button class="b ic" data-f data-fav aria-label="Favoritos" style="${S.fav.has(x.id)?'background:var(--fv);color:#111':''}">${ic('star')}</button><div class="glass like ${ask&&sr&&sr.like==null?'on':''}"><span>Curtiu?</span><button class="th" data-f data-like="1" aria-label="Curti">${ic('thumb')}</button><button class="th dn" data-f data-like="0" aria-label="Não curti">${ic('thumb')}</button></div></div></div></div></div>
   <div class="dsub">${isS?`<h3>Episódios <span class="seas">${seas.map(n=>`<button class="chip ${S.season===n?'on':''}" data-f data-sea="${n}" style="${S.season===n?'background:var(--se);border-color:var(--se);color:#00211c':''}">T${n}</button>`).join('')}</span></h3><div class="strip">${x.real&&!eps.length?`<p class="dwait">${x.__ok?'Nenhum episódio nessa temporada.':'Carregando episódios…'}</p>`:''}${eps.map(e=>`<button class="ep" data-f data-play="${x.id}" ${e.id?`data-ep="${e.id}"`:''} style="--h:${x.h+e.n*7}"><b>E${e.n} · ${esc(e.t!=null?String(e.t).replace(/^.*?\bS\d+\s*E\d+\s*[-–:]?\s*/i,'')||'Episódio '+e.n:['Primeiro turno','Código azul','Plantão dobrado','Sem leito','Visita','Alta','Madrugada','Último turno'][e.n-1])}</b><small>${e.d!=null?esc(e.d||''):'4'+e.n+' min'}${e.ok?' · assistido':''}</small>${e.ok?`<span class="ok">${ic('check',24)}</span>`:''}</button>`).join('')}</div>`
     :''}</div>${isS&&cast.length?`<div class="dsub2"><h3>Elenco e criação</h3><div class="strip">${cast.map(c=>`<button class="cast ${c.dir?'dir':''}" data-f style="--h:${hue(c.n)}"><i>${c.img?`<img src="${esc(c.img)}" alt="" onerror="this.remove()">`:''}${esc(c.n.split(' ').map(w=>w[0]).join('').slice(0,2))}</i>${esc(c.n)}<small>${esc(c.r||'')}</small></button>`).join('')}</div></div>`:''}<div class="dsub ${isS?'dsubc':''}">${!isS?(cast.length?`<h3>Elenco e direção</h3><div class="strip">${cast.map(c=>`<button class="cast ${c.dir?'dir':''}" data-f style="--h:${hue(c.n)}"><i>${c.img?`<img src="${esc(c.img)}" alt="" onerror="this.remove()">`:''}${esc(c.n.split(' ').map(w=>w[0]).join('').slice(0,2))}</i>${esc(c.n)}<small>${esc(c.r||'')}</small></button>`).join('')}</div>`:x.real&&!x.__ok?`<h3>Elenco e direção</h3><p class="dwait">Carregando…</p>`:''):''}</div>`;
-  {const sy=$('#det .syn'),sm=$('#det .synm');if(sy&&sm&&sy.scrollHeight>sy.clientHeight+2)sm.hidden=false;const dp=$('#det .dpo'),di=$('#det .dinf');if(dp&&di)dp.style.setProperty('--pw',Math.round(di.offsetHeight*2/3)+'px')}
+  {const sy=$('#det .syn'),sm=$('#det .synm');if(sy&&sm&&sy.scrollHeight>sy.clientHeight+2)sm.hidden=false;const dp=$('#det .dpo'),di=$('#det .dinf');if(dp&&di)dp.style.setProperty('--pw',Math.round(di.offsetHeight*2/3)+'px');
+    /* filme com título/sinopse longos: o elenco não cabe embaixo, então vai para baixo da tela e sobe ao descer (igual às séries) */
+    const ds=[...document.querySelectorAll('#det .dsub')].find(d=>d.querySelector('.cast')),ac=$('#det .acts');if(!isS&&ds&&ac&&ds.getBoundingClientRect().top<ac.getBoundingClientRect().bottom+40)ds.className='dsub2'}
   setF(ask&&sr&&sr.like==null?$('#det [data-like="1"]'):$('#det [data-play]'))}
 // lembra onde você estava (fileira, item, rolagem) para voltar exatamente ali
 function savePos(){const inn=F&&F.closest&&F.closest('.view.on .inner');if(!inn){S.backPos=null;return}const r=F.closest('.row'),rows=[...inn.querySelectorAll('.row')],st=F.closest('.strip');
@@ -1970,7 +1978,7 @@ S.chFav=S.chFav||new Set();S.chPin=S.chPin??null;
 const chQs=i=>CH[i].vers?CH[i].vers.map(v=>v.q):CH[i].cat==='Esportes'?['4K','FHD','FHD²','HD','HD²','SD']:i%3===0?['FHD','HD','SD']:['FHD','HD'];
 S.chQ=S.chQ||{};const qOf=i=>S.chQ[i]||(chQs(i).includes('FHD')?'FHD':chQs(i)[0]);
 function zActHtml(c){const i=CH.indexOf(c),fv=S.chFav.has(i),pn=S.chPin===i,q=qOf(i);return `<div class="zact glass" id="zact"><div class="zrow"><button class="za ${fv?'on':''}" data-f data-za="fav" aria-pressed="${fv}">${ic('star',22)}${fv?'Salvo':'Salvar'}</button><button class="za pn ${pn?'on':''}" data-f data-za="pin" aria-pressed="${pn}">${ic('pin',22)}${pn?'Fixado':'Fixar'}</button><button class="za" data-f data-za="relive">${ic('restart',22)}Atualizar</button></div>
-  <div class="zq" aria-label="Qualidade" onscroll="zqMask(this)">${chQs(i).map(x=>`<button class="zqb ${x===q?'on':''}" data-f data-zq="${x}" aria-pressed="${x===q}">${x}</button>`).join('')}</div></div>`}
+  <div class="zq" aria-label="Qualidade" onscroll="zqMask(this)">${chQs(i).map(x=>`<button class="zqb ${x===q?'on':''}" data-f data-zq="${x}" aria-pressed="${x===q}">${x}</button>`).join('')}</div>${(()=>{const v=CH[i].vers&&(CH[i].vers.find(z=>z.q===q)||CH[i].vers[0]);return v&&v.o?`<small class="zqn">Na lista: ${esc(v.o)}</small>`:''})()}</div>`}
 function zqMask(q){if(!q)return;const m=q.scrollWidth>q.clientWidth+2;q.classList.toggle('more',m);q.classList.toggle('end',m&&q.scrollLeft+q.clientWidth>=q.scrollWidth-4)}
 function zAct(on){S.plAct=on;const za=$('#zact');zqMask($('#zact .zq'));if(za)$('#pl').style.setProperty('--zl',(90+za.offsetWidth+24)+'px');$('#pl').classList.toggle('act',on);zFill();if(on){wake();setF($('#zact .za'))}else if(F){F.classList.remove('f');F=null}}
 function zDo(w){setTimeout(()=>{if(window.PleiLive&&PleiLive.on)PleiLive.saveProf(S,PROF)},0);const i=S.pl.live;if(w==='relive'){if(window.PleiLive&&PleiLive.on)PleiLive.relive();toast('Transmissão atualizada: de volta ao ao vivo');return}if(w==='fav'){S.chFav.has(i)?S.chFav.delete(i):S.chFav.add(i);toast(S.chFav.has(i)?'Canal salvo nos favoritos':'Canal tirado dos favoritos')}else{S.chPin=S.chPin===i?null:i;toast(S.chPin===i?'Fixado como primeiro destaque do início':'Canal desafixado')}
