@@ -627,6 +627,11 @@ function cw(kind){var d=ld('plei.tv.d.hist.'+pid()),l=(d&&d.v)||[],out=[],seenId
     else{var best=null,I=idx();Object.keys(I.ep).forEach(function(eid){var z=I.ep[eid];if(!(x.vers||[]).some(function(v){return String(v.id)===z.s}))return;var p=parse(z.o);if(p&&(!best||p.at>best.p.at))best={eid:eid,p:p}});
       if(!best&&!h.ep)return;var p2=best?best.p:null,lab=h.ep&&best&&best.eid===h.ep&&h.se!=null?'T'+h.se+' E'+h.en:'';seenIds[x.id]=1;
       if(p2&&!p2.done&&p2.dur)out.push([x.id,p2.pos/p2.dur,(lab?lab+' · ':'')+'faltam '+mins(p2.dur-p2.pos)+' min']);else out.push([x.id,0,'Próximo episódio'])}});
+  // o que tem progresso mas não entrou no histórico (ex.: visto offline no celular)
+  if(out.length<12){var I2=idx(),extra=[];Object.keys(I2.mv).forEach(function(id){var p=parse(I2.mv[id]);if(p&&!p.done&&p.pos>=30)extra.push({t:'movie',id:id,p:p})});
+    Object.keys(I2.ep).forEach(function(eid){var z=I2.ep[eid],p=parse(z.o);if(p&&!p.done&&p.pos>=30)extra.push({t:'series',id:z.s,p:p})});
+    extra.sort(function(a,b){return b.p.at-a.p.at}).forEach(function(e){if(out.length>=12||(kind!=='all'&&e.t!==kind))return;var x=bySid(e.id);if(!x||seenIds[x.id])return;seenIds[x.id]=1;
+      out.push([x.id,e.p.pos/e.p.dur,(x.k==='movie'?'Parou em '+mins(e.p.pos)+' min':'faltam '+mins(e.p.dur-e.p.pos)+' min')])})}
   return out}
 // a cada 90 s (com a TV em uso) traz o que mudou no celular
 setInterval(function(){if(document.visibilityState==='visible'&&on())pull()},90e3);
@@ -714,7 +719,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="brand"><svg class="bm" viewBox="0 0 2000 2000" aria-hidden="true"><g fill="currentColor"><rect x="186.67" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="625.12" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1063.58" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1502.03" y="155.11" width="311.3" height="1689.28" rx="155.65"/></g></svg>Plei</div>
   <h2>Quem vai assistir?</h2>
   <div class="profs" id="profs"></div>
-  <p class="who-hint">Plei TV 2.5.59</p>
+  <p class="who-hint">Plei TV 2.5.60</p>
 </section>
 <section class="layer" id="pin"></section>
 
