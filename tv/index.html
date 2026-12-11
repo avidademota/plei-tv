@@ -451,7 +451,7 @@ function origs(){if(!TMK||obusy||!items)return;obusy=true;idb.get('orig').then(f
 var OMK=String((dv('keys')||{}).omdb||'').trim(),US2BR={G:'L','TV-Y':'L','TV-G':'L','TV-Y7':'10',PG:'10','TV-PG':'10','PG-13':'12','TV-14':'14',R:'16','NC-17':'18','TV-MA':'18'},DET={};
 function img(p,sz){return p?'https://image.tmdb.org/t/p/'+sz+p:''}
 function tmIdFor(x){var tt=x.k==='movie'?'movie':'tv';return x.tm?Promise.resolve(x.tm):tm('/search/'+tt+'?query='+encodeURIComponent(x.t)+(x.y?(tt==='movie'?'&year=':'&first_air_date_year=')+x.y:'')).then(function(r){var z=((r&&r.results)||[])[0];return z&&z.id})}
-function detail(x){if(!TMK||!x||!x.real)return Promise.resolve(null);if(DET[x.id])return DET[x.id];var key='det2:'+x.id,tt=x.k==='movie'?'movie':'tv';
+function detail(x){if(!TMK||!x||!x.real)return Promise.resolve(null);if(DET[x.id])return DET[x.id];var key='det3:'+x.id,tt=x.k==='movie'?'movie':'tv';
   return DET[x.id]=idb.get(key).then(function(c){if(c&&Date.now()-c.at<30*864e5)return c.v;
     return tmIdFor(x).then(function(id){if(!id)return null;return tm('/'+tt+'/'+id+'?append_to_response=credits,external_ids,'+(tt==='movie'?'release_dates':'content_ratings')).then(function(d){
       var ci='';if(tt==='movie'){var rd=(d.release_dates&&d.release_dates.results)||[],br=rd.filter(function(r){return r.iso_3166_1==='BR'})[0],us=rd.filter(function(r){return r.iso_3166_1==='US'})[0];
@@ -460,7 +460,7 @@ function detail(x){if(!TMK||!x||!x.real)return Promise.resolve(null);if(DET[x.id
       if(ci&&!/^(L|10|12|14|16|18)$/.test(ci))ci=ci.replace(/\D/g,'')||(ci.toUpperCase()==='AL'?'L':'');if(!/^(L|10|12|14|16|18)$/.test(ci))ci='';
       var crew=(d.credits&&d.credits.crew)||[],rt=d.runtime||((d.episode_run_time||[])[0])||0,ns=d.number_of_seasons||0;
       var dirs=(tt==='movie'?crew.filter(function(c){return c.job==='Director'}):(d.created_by||[])).slice(0,2).map(function(c){return {n:c.name,r:tt==='movie'?'Direção':'Criação',img:img(c.profile_path,'w185'),dir:1}});
-      var v={syn:d.overview||'',bd:img(d.backdrop_path,'w1280'),g:(d.genres||[]).slice(0,2).map(function(g){return g.name}).join(', '),ci:ci,
+      var v={tp:d.title||d.name||'',syn:d.overview||'',bd:img(d.backdrop_path,'w1280'),g:(d.genres||[]).slice(0,2).map(function(g){return g.name}).join(', '),ci:ci,
         d:tt==='movie'?(rt?(rt>=60?Math.floor(rt/60)+'h'+(rt%60?' '+(rt%60)+'min':''):rt+' min'):''):(ns?ns+(ns>1?' temporadas':' temporada'):''),
         cast:dirs.concat(((d.credits&&d.credits.cast)||[]).slice(0,10).map(function(c){return {n:c.name,r:c.character||'',img:img(c.profile_path,'w185')}})),rates:[],tm:id};
       var imdb=(d.external_ids||{}).imdb_id||d.imdb_id,tmr=d.vote_count>20&&d.vote_average?{v:'★ '+d.vote_average.toFixed(1).replace('.',','),s:'TMDB'}:null;
@@ -747,7 +747,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="brand"><svg class="bm" viewBox="0 0 2000 2000" aria-hidden="true"><g fill="currentColor"><rect x="186.67" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="625.12" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1063.58" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1502.03" y="155.11" width="311.3" height="1689.28" rx="155.65"/></g></svg>Plei</div>
   <h2>Quem vai assistir?</h2>
   <div class="profs" id="profs"></div>
-  <p class="who-hint">Plei TV 2.5.64</p>
+  <p class="who-hint">Plei TV 2.5.66</p>
 </section>
 <section class="layer" id="pin"></section>
 
@@ -1691,7 +1691,7 @@ const row=(t,body,cls='',sub='')=>!body?'':`<section class="row ${cls}"><h3>${hI
 const HS=()=>{const hr=window.__VOD&&window.__HR&&window.__HR.hero,b0=hr&&hr.length?[{live:0},...hr.slice(0,2).map(x=>({id:x.id})),{live:Math.min(6,CH.length-1)},...hr.slice(2).map(x=>({id:x.id}))]:[{live:0},{id:'m2'},{id:'s3'},{live:6},{id:'m1'},{id:'s1'}],b=b0.filter(o=>o.live===undefined||(CH[o.live]&&!(window.PleiLive&&PleiLive.on)));return S.chPin==null?b:[{live:S.chPin,pin:1},...b.filter(o=>o.live!==S.chPin)]};
 let hcI=0,hcT=null;
 function hcHtml(o,i){if(o.live!==undefined){const c=CH[o.live];return `<button class="hc ${i===hcI?'cur':''} ${o.pin?'has-v':''}" data-f data-hc="${i}" data-live="${o.live}" style="--h:${c.h}">${o.pin?(window.PleiLive&&PleiLive.on?'<div class="hcv"></div>':tvV(o.live*9)):''}<span class="live"><i></i>${o.pin?'FIXADO · ':''}AO VIVO · ${c.n} ${esc(c.name)}</span><h2>${esc(c.now.split(' · ')[0])}</h2><div class="meta"><span>${esc(c.now.split(' · ')[1]||'Ao vivo agora')}</span></div><div class="lpb"><i style="width:${c.p*100}%"></i></div><div class="hint"><span><b>OK</b>Assistir agora</span></div></button>`}
-  const x=byId(o.id);return `<button class="hc ${i===hcI?'cur':''} ${x.bd?'hbd':''}" data-f data-hc="${i}" data-open="${x.id}" style="--h:${x.h}${x.bd?`;background:linear-gradient(90deg,#000 18%,rgb(0 0 0 / .55) 55%,rgb(0 0 0 / .15)),linear-gradient(0deg,#000,transparent 45%),url('${x.bd}') center/cover no-repeat`:''}"><span class="kind" style="--k:${x.k==='movie'?'var(--mv)':'var(--se)'}"><i></i>${x.k==='movie'?'Filme':'Série'} · Em alta</span><h2>${esc(x.t)}</h2><div class="meta">${x.ci||!x.real?ci(x.ci):''}<span>${esc([x.y,x.d,x.g].filter(Boolean).join(' · '))}</span>${rates(x)}</div><p class="syn">${esc(x.syn)}</p><div class="hint"><span><b>OK</b>Ver detalhes</span><span><b>▶︎❚❚</b>Assistir direto</span></div></button>`}
+  const x=byId(o.id);return `<button class="hc ${i===hcI?'cur':''} ${x.bd?'hbd':''}" data-f data-hc="${i}" data-open="${x.id}" style="--h:${x.h}${x.bd?`;background:linear-gradient(90deg,#000 18%,rgb(0 0 0 / .55) 55%,rgb(0 0 0 / .15)),linear-gradient(0deg,#000,transparent 45%),url('${x.bd}') center/cover no-repeat`:''}"><span class="kind" style="--k:${x.k==='movie'?'var(--mv)':'var(--se)'}"><i></i>${x.k==='movie'?'Filme':'Série'} · Em alta</span><h2>${esc(x.tp||x.t)}</h2><div class="meta">${x.ci||!x.real?ci(x.ci):''}<span>${esc([x.y,x.d,x.g].filter(Boolean).join(' · '))}</span>${rates(x)}</div><p class="syn">${esc(x.syn)}</p><div class="hint"><span><b>OK</b>Ver detalhes</span><span><b>▶︎❚❚</b>Assistir direto</span></div></button>`}
 function hcGo(i,focus){const L=HS();hcI=(i+L.length)%L.length;const tr=$('#htrack');if(!tr)return;tr.style.transform=`translateX(${-hcI*(1500+28)}px)`;
   tr.querySelectorAll('.hc').forEach((e,j)=>e.classList.toggle('cur',j===hcI));$$('#hdots i').forEach((e,j)=>{e.classList.toggle('on',j===hcI);if(j===hcI){e.style.animation='none';void e.offsetWidth;e.style.animation=''}});
   if(focus)setF(tr.children[hcI]);hcAuto()}
@@ -1801,7 +1801,7 @@ function homeRealRows(R){return row('Você pode gostar',R.you.map(x=>po(x)).join
   +row('Em alta',R.hot.map((z,i)=>po(z,'#'+(i+1),'rkb'+(i<3?' m'+(i+1):''))).join(''))}
 // destaques da home com a lista real: completa sinopse, fundo e notas e redesenha só o cartão
 function hcFill(){const L=HS();L.forEach((o,i)=>{if(o.id===undefined)return;const x=byId(o.id);if(!x||!x.real||x.__hc||!window.PleiVod||!PleiVod.detail)return;x.__hc=1;
-  PleiVod.detail(x).then(d=>{if(!d)return;['syn','bd','g','ci','d','rates'].forEach(k=>{if(d[k]!=null&&d[k]!=='')x[k]=d[k]});const tr=$('#htrack');if(!tr||S.view!=='home')return;const old=tr.children[i];if(!old||old.dataset.open!==x.id)return;const wasF=F===old;
+  PleiVod.detail(x).then(d=>{if(!d)return;['syn','bd','g','ci','d','rates','tp'].forEach(k=>{if(d[k]!=null&&d[k]!=='')x[k]=d[k]});if(x.tp&&/[^\u0000-\u024F\s\d\p{P}]/u.test(x.t))x.t=x.tp;const tr=$('#htrack');if(!tr||S.view!=='home')return;const old=tr.children[i];if(!old||old.dataset.open!==x.id)return;const wasF=F===old;
     old.insertAdjacentHTML('afterend',hcHtml(o,i));const nw=old.nextElementSibling;old.remove();if(wasF)setF(nw)})})}
 // quando os dados do TMDB chegam (em alta, gêneros, filmes curtos) a home se refaz, só se você estiver nos destaques
 function homeRefresh(){if(S.layer==='app'&&S.view==='home'&&(!F||F.closest('#hero')||F.closest('.rail'))){const inH=F&&F.closest('#hero');drawHome();if(inH){const tr=$('#htrack');if(tr&&tr.children[hcI])setF(tr.children[hcI])}}}
@@ -1942,7 +1942,7 @@ function go(v){S.view=v;$$('.view').forEach(e=>e.classList.remove('on'));const i
 function seenCls(id){const r=S.seen[id];return !r?'':r.like===true?'on lk':r.like===false?'on dk':'on'}
 // detalhes de um título real: dados do TMDB/OMDb e episódios da lista chegam depois e a tela é redesenhada
 function detLoad(x){if(!x.real||x.__det||!window.PleiVod||!PleiVod.detail)return;x.__det=1;
-  Promise.all([PleiVod.detail(x),x.k==='series'?PleiVod.episodes(x):null]).then(([d,e])=>{if(d){['syn','bd','g','ci','d','cast','rates'].forEach(k=>{if(d[k]!=null&&d[k]!=='')x[k]=d[k]})}if(e){x.seas=e.seas;x.eps=e.eps;if(e.seas.length&&!e.seas.includes(S.season))S.season=e.seas[0]}
+  Promise.all([PleiVod.detail(x),x.k==='series'?PleiVod.episodes(x):null]).then(([d,e])=>{if(d){['syn','bd','g','ci','d','cast','rates','tp'].forEach(k=>{if(d[k]!=null&&d[k]!=='')x[k]=d[k]});if(x.tp&&/[^\u0000-\u024F\s\d\p{P}]/u.test(x.t))x.t=x.tp}if(e){x.seas=e.seas;x.eps=e.eps;if(e.seas.length&&!e.seas.includes(S.season))S.season=e.seas[0]}
     x.__ok=1;if(S.layer==='det'&&S.det===x){const k=F&&F.dataset?Object.keys(F.dataset).find(z=>z!=='f'):null,v=k?F.dataset[k]:null;drawDet();if(k){const n=$(`#det [data-${k.replace(/[A-Z]/g,m=>'-'+m.toLowerCase())}="${v}"]`);if(n)setF(n)}}})}
 const DCAST=[['Ana Ribeiro','Direção',1],['Marcos Tavares','Rui'],['Lúcia Prado','Helena'],['Rafael Monteiro','Teo'],['Beatriz Lemos','Clara'],['Caio Nogueira','Otávio']].map(([n,r,d])=>({n,r,dir:d}));
 // visto por episódio/temporada/série: chave do episódio (real: id da lista; protótipo: d<temporada>-<n>)
