@@ -747,7 +747,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="brand"><svg class="bm" viewBox="0 0 2000 2000" aria-hidden="true"><g fill="currentColor"><rect x="186.67" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="625.12" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1063.58" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1502.03" y="155.11" width="311.3" height="1689.28" rx="155.65"/></g></svg>Plei</div>
   <h2>Quem vai assistir?</h2>
   <div class="profs" id="profs"></div>
-  <p class="who-hint">Plei TV 2.5.66</p>
+  <p class="who-hint">Plei TV 2.5.67</p>
 </section>
 <section class="layer" id="pin"></section>
 
@@ -1795,7 +1795,7 @@ function svcNav(e){const g=$('#svcGrid');if(!g)return;const ps=[...g.querySelect
 function svcMore(){if(S.svcBusy||S.svcN>=S.svcPool.length)return;S.svcBusy=true;$('#svcLoad').classList.add('on');
   setTimeout(()=>{const g=$('#svcGrid');if(!g){S.svcBusy=false;return}const add=S.svcPool.slice(S.svcN,S.svcN+6);S.svcN+=add.length;g.insertAdjacentHTML('beforeend',add.map(x=>po(x)).join(''));$('#svcLoad').classList.remove('on');S.svcBusy=false},120)}
 // home com a lista real (fileiras montadas pelo PleiVod.home)
-function homeRealRows(R){return row('Você pode gostar',R.you.map(x=>po(x)).join(''),'big')+row('Na sua vibe',R.vibe.map(x=>po(x)).join(''),'',R.vibeName?esc(R.vibeName):'')+row('Lançamentos',R.rel.length?xrow(R.rel):'','xr')
+function homeRealRows(R){return row('Você pode gostar',R.you.map(x=>po(x)).join(''),'big')+row('Na sua vibe',R.vibe.map(x=>po(x)).join(''))+row('Lançamentos',R.rel.length?xrow(R.rel):'','xr')
   +row('Bem avaliados',R.top.map((z,i)=>`<div class="rk"><em>${i+1}</em>${po(z,z.im?'★ '+z.im:'')}</div>`).join(''))+row('Chegou à sua lista',R.arr.map(([z,t])=>po(z,t)).join(''))
   +row('Novos episódios',R.neweps.map(([z,t])=>po(z,t,'nw')).join(''))+row('Enquanto come',R.eat.map(([z,t])=>po(z,t)).join(''))+row('Cabe na sua noite',R.night.map(([z,t])=>po(z,t)).join(''))
   +row('Em alta',R.hot.map((z,i)=>po(z,'#'+(i+1),'rkb'+(i<3?' m'+(i+1):''))).join(''))}
