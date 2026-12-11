@@ -747,7 +747,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="brand"><svg class="bm" viewBox="0 0 2000 2000" aria-hidden="true"><g fill="currentColor"><rect x="186.67" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="625.12" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1063.58" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1502.03" y="155.11" width="311.3" height="1689.28" rx="155.65"/></g></svg>Plei</div>
   <h2>Quem vai assistir?</h2>
   <div class="profs" id="profs"></div>
-  <p class="who-hint">Plei TV 2.5.67</p>
+  <p class="who-hint">Plei TV 2.5.70</p>
 </section>
 <section class="layer" id="pin"></section>
 
@@ -1955,10 +1955,16 @@ function drawDet(ask){if(window.PleiSync)PleiSync.applySeen();const x=S.det,isS=
     :''}</div>${isS&&cast.length?`<div class="dsub2"><h3>Elenco e criação</h3><div class="strip">${cast.map(c=>`<button class="cast ${c.dir?'dir':''}" data-f style="--h:${hue(c.n)}"><i>${c.img?`<img src="${esc(c.img)}" alt="" onerror="this.remove()">`:''}${esc(c.n.split(' ').map(w=>w[0]).join('').slice(0,2))}</i>${esc(c.n)}<small>${esc(c.r||'')}</small></button>`).join('')}</div></div>`:''}<div class="dsub ${isS?'dsubc':''}">${!isS?(cast.length?`<h3>Elenco e direção</h3><div class="strip">${cast.map(c=>`<button class="cast ${c.dir?'dir':''}" data-f style="--h:${hue(c.n)}"><i>${c.img?`<img src="${esc(c.img)}" alt="" onerror="this.remove()">`:''}${esc(c.n.split(' ').map(w=>w[0]).join('').slice(0,2))}</i>${esc(c.n)}<small>${esc(c.r||'')}</small></button>`).join('')}</div>`:x.real&&!x.__ok?`<h3>Elenco e direção</h3><p class="dwait">Carregando…</p>`:''):''}</div>`;
   {const sy=$('#det .syn'),sm=$('#det .synm');if(sy&&sm&&sy.scrollHeight>sy.clientHeight+2)sm.hidden=false;const dp=$('#det .dpo'),di=$('#det .dinf');if(dp&&di)dp.style.setProperty('--pw',Math.round(di.offsetHeight*2/3)+'px')}
   setF(ask&&sr&&sr.like==null?$('#det [data-like="1"]'):$('#det [data-play]'))}
-function openDet(id){S.det=byId(id);S.season=1;S.seenMenu=false;S.backF=F;layer('det');drawDet()}
+// lembra onde você estava (fileira, item, rolagem) para voltar exatamente ali
+function savePos(){const inn=F&&F.closest&&F.closest('.view.on .inner');if(!inn){S.backPos=null;return}const r=F.closest('.row'),rows=[...inn.querySelectorAll('.row')],st=F.closest('.strip');
+  S.backPos={view:S.view,row:r?rows.indexOf(r):-1,i:r?[...r.querySelectorAll('[data-f]')].indexOf(F):-1,id:F.dataset.open||F.dataset.play||'',y:Number(inn.dataset.y||0),sl:st?st.scrollLeft:0}}
+function retPos(){const p=S.backPos;S.backPos=null;if(!p||p.view!==S.view||p.row<0)return false;const inn=$('.view.on .inner');if(!inn)return false;const r=[...inn.querySelectorAll('.row')][p.row];if(!r)return false;
+  const its=[...r.querySelectorAll('[data-f]')],el=(p.id&&its.find(z=>z.dataset.open===p.id||z.dataset.play===p.id))||its[Math.min(p.i,its.length-1)];if(!el)return false;
+  const st=el.closest('.strip');inn.style.transition='none';setF(el);inn.dataset.y=p.y;inn.style.transform=`translateY(${p.y}px)`;if(st)st.scrollLeft=p.sl;void inn.offsetWidth;inn.style.transition='';return true}
+function openDet(id){S.det=byId(id);S.season=1;S.seenMenu=false;S.backF=F;if(S.layer==='app')savePos();layer('det');drawDet()}
 // player
 let hideT;
-function openPl(o){if(o&&o.live!==undefined&&window.PleiLive&&PleiLive.on)setTimeout(()=>PleiLive.saveProf(S,PROF,o.live),0);S.pl=o;S.backL=S.layer;layer('pl');drawPl()}
+function openPl(o){if(o&&o.live!==undefined&&window.PleiLive&&PleiLive.on)setTimeout(()=>PleiLive.saveProf(S,PROF,o.live),0);S.pl=o;S.backL=S.layer;if(S.layer==='app')savePos();layer('pl');drawPl()}
 S.chFav=S.chFav||new Set();S.chPin=S.chPin??null;
 // qualidades do canal (como no app): abre na que você escolheu por último nesse canal; se nunca escolheu, FHD, depois HD
 const chQs=i=>CH[i].vers?CH[i].vers.map(v=>v.q):CH[i].cat==='Esportes'?['4K','FHD','FHD²','HD','HD²','SD']:i%3===0?['FHD','HD','SD']:['FHD','HD'];
@@ -2097,8 +2103,8 @@ function cfgOpen(on){const p=$('#pcfg');if(!p)return;S.cfgOn=on;p.classList.togg
   if(on){p.querySelector('.pcfg-in').innerHTML=cfgHtml();setF(p.querySelector('[data-cfg^="a:"].on'))}else setF($('#pl [data-pk="a"]'))}
 function back(){if(S.layer==='det'&&S.seenMenu){S.seenMenu=false;drawDet();setF($('#det [data-seen]'));return}if(S.layer==='pl'&&S.epsOn){epsOpen(false);return}
   if(S.layer==='pl'&&S.cfgOn){cfgOpen(false);return}
-  if(S.layer==='pl'){if(window.PleiVP&&PleiVP.active())PleiVP.stop();layer(S.backL);if(S.backL==='det'){drawDet()}else{go(S.view)}return}
-  if(S.layer==='det'){layer('app');const v=S.view;go(v);return}
+  if(S.layer==='pl'){if(window.PleiVP&&PleiVP.active())PleiVP.stop();layer(S.backL);if(S.backL==='det'){drawDet()}else{go(S.view);retPos()}return}
+  if(S.layer==='det'){layer('app');const v=S.view;go(v);retPos();return}
   if(S.layer==='pair'||S.layer==='pin'){drawWho();return}
   if(S.layer==='app'&&S.view==='live'&&S.stand){S.stand=false;drawLive();setF($('#stb [data-lv="stand"]'));return}
   if(S.layer==='app'&&S.view==='awards'&&S.awOpen){S.awOpen='';drawAw();return}
