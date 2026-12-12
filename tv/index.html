@@ -366,7 +366,7 @@ function trimAF(){var keep={};Object.keys(AF.days).sort().reverse().slice(0,10).
 function shPull(){var T=window.PleiTV;if(!T||!house)return Promise.resolve();return rpc('plei_get',{p_house:house.id,p_secret:house.secret,p_since:SH.at}).then(function(rows){(rows||[]).forEach(function(r){if(r.updated_at>SH.at)SH.at=r.updated_at;if(r.key==='cache.es'&&r.data)shMerge(r.data.v)})}).catch(function(){})}
 var shT=0;function shPush(){var T=window.PleiTV;if(!T||!house)return;clearTimeout(shT);shT=setTimeout(function(){shPull().then(function(){var days={};Object.keys(AF.days).sort().reverse().slice(0,10).forEach(function(d){days[d]=AF.days[d]});
   rpc('plei_put',{p_house:house.id,p_secret:house.secret,p_key:'cache.es',p_data:{v:{days:days,comps:AFC},at:Date.now()},p_device:'tv'}).catch(function(){})})},800)}
-function afDue(off,c,now){if(!c)return true;if(off===0)return endedSince(c.list,c.at,now);if(off>0)return now-c.at>24*3600e3;return !c.full}
+function afDue(off,c,now){if(!c)return true;if(off===0)return new Date(c.at).toDateString()!==new Date(now).toDateString()||endedSince(c.list,c.at,now);if(off>0)return now-c.at>24*3600e3;return !c.full}
 // ESPN (site.api.espn.com, aberto, sem chave e sem limite diário): copas que o football-data grátis não cobre.
 // A API-Football grátis só libera temporadas antigas (2022 a 2024), então saiu.
 var ESL={'uefa.europa':'Europa League','uefa.europa.conf':'Conference League','bra.copa_do_brazil':'Copa do Brasil','conmebol.sudamericana':'Sul-Americana','conmebol.recopa':'Recopa Sul-Americana','bra.camp.paulista':'Paulistão','fifa.intercontinental':'Copa Intercontinental','fifa.cwc':'Mundial de Clubes','bra.supercopa_do_brazil':'Supercopa do Brasil'};
@@ -969,7 +969,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="brand"><svg class="bm" viewBox="0 0 2000 2000" aria-hidden="true"><g fill="currentColor"><rect x="186.67" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="625.12" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1063.58" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1502.03" y="155.11" width="311.3" height="1689.28" rx="155.65"/></g></svg>Plei</div>
   <h2>Quem vai assistir?</h2>
   <div class="profs" id="profs"></div>
-  <p class="who-hint">Plei TV 2.5.149</p>
+  <p class="who-hint">Plei TV 2.5.151</p>
 </section>
 <section class="layer" id="pin"></section>
 
