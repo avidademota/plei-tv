@@ -812,8 +812,15 @@ window.PleiSync={putRow:putRow,favItems:favItems,favToggle:favToggle,histItems:h
     else{if(z.img)h='<img class="cwi cwp" src="'+z.img+'" alt="" decoding="async" onerror="this.remove()">';if(!asked[z.id]){asked[z.id]=1;Q.push(z);setTimeout(next,600)}}
     return h+'<span class="cwg"></span>'};
   // ---------- canais: logo ----------
-  window.chLg=function(c,txt){return c&&c.img?'<span class="lg lgi"><img src="'+c.img+'" alt="" decoding="async" onerror="this.parentNode.classList.remove(\'lgi\');this.parentNode.textContent=\''+String(txt).replace(/[^\wÀ-ú ]/g,'')+'\'"></span>':'<span class="lg">'+txt+'</span>'};
-  window.lcImg=function(c){return c&&c.img?'<span class="lcg"></span><img class="lci" src="'+c.img+'" alt="" decoding="async" onerror="this.remove()">':''};
+  // logos próprios (página de logos do Plei → plei-tv/logos); abertos regionais usam o logo da emissora
+  var CLB='https://avidademota.github.io/plei-tv/logos/',CLM=null;
+  try{var cc=JSON.parse(localStorage.getItem('plei.tv.clogo')||'null');if(cc)CLM=cc.map}catch(e){}
+  setTimeout(function(){fetch(CLB+'index.json?t='+Math.floor(Date.now()/3600e3)).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.map){CLM=j.map;try{localStorage.setItem('plei.tv.clogo',JSON.stringify({at:Date.now(),map:j.map}))}catch(e){}}}).catch(function(){})},4000);
+  var lkey=function(n){return String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\+/g,'plus').replace(/&/g,'and').replace(/[^a-z0-9]/g,'')};
+  var clImg=function(c){var f=c&&CLM&&CLM[lkey(c.net||c.name)];return f?CLB+f:(c&&c.img)||''};
+  window.clImg=clImg;
+  window.chLg=function(c,txt){c=c&&clImg(c)!==c.img?Object.assign({},c,{img:clImg(c)}):c;return c&&c.img?'<span class="lg lgi"><img src="'+c.img+'" alt="" decoding="async" onerror="this.parentNode.classList.remove(\'lgi\');this.parentNode.textContent=\''+String(txt).replace(/[^\wÀ-ú ]/g,'')+'\'"></span>':'<span class="lg">'+txt+'</span>'};
+  window.lcImg=function(c){c=c&&clImg(c)!==c.img?Object.assign({},c,{img:clImg(c)}):c;return c&&c.img?'<span class="lcg"></span><img class="lci" src="'+c.img+'" alt="" decoding="async" onerror="this.remove()">':''};
 })();
 </script>
 <style>.pvv,.lcv{position:absolute;inset:0;overflow:hidden;border-radius:inherit}.pvv video,.lcv video{width:100%;height:100%;object-fit:cover}</style>
@@ -929,7 +936,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="brand"><svg class="bm" viewBox="0 0 2000 2000" aria-hidden="true"><g fill="currentColor"><rect x="186.67" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="625.12" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1063.58" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1502.03" y="155.11" width="311.3" height="1689.28" rx="155.65"/></g></svg>Plei</div>
   <h2>Quem vai assistir?</h2>
   <div class="profs" id="profs"></div>
-  <p class="who-hint">Plei TV 2.5.119</p>
+  <p class="who-hint">Plei TV 2.5.120</p>
 </section>
 <section class="layer" id="pin"></section>
 
