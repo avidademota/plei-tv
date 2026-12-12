@@ -86,8 +86,8 @@ function dlPair(items,nameOf,put){var by={};items.forEach(function(x){var n=name
   Object.keys(by).forEach(function(k){var o=by[k];if(!o.d||!o.l)return;var net=String(nameOf(o.d)).trim();
     put(o.d,{net:net,rg:'Dublado',sub:'',fam:'dl',num:0,fv:k,ord:0});put(o.l,{net:net,rg:'Legendado',sub:'',fam:'dl',num:1,fv:k,ord:1,pair:o.d})})}
 /* mesmo canal com dois nomes na lista: vira um canal só, com as versões HD e HD² */
-var ALIAS=[[/^discovery h ?& ?h\b/i,'Discovery Home & Health'],[/^id\s*[-–:]?\s*investigation discovery\b/i,'Investigation Discovery']],
-  ALIAS_MAIN=[/^discovery home ?& ?health\b/i,/^investigation discovery\b/i];
+var ALIAS=[[/^history channel\b/i,'History'],[/^h2\b/i,'History 2'],[/^discovery h ?& ?h\b/i,'Discovery Home & Health'],[/^id\s*[-–:]?\s*investigation discovery\b/i,'Investigation Discovery']],
+  ALIAS_MAIN=[/^history( 2)?\b(?! ?channel)/i,/^discovery home ?& ?health\b/i,/^investigation discovery\b/i];
 function chAlias(n){n=String(n||'');for(var i=0;i<ALIAS.length;i++)if(ALIAS[i][0].test(n))return {base:n.replace(ALIAS[i][0],ALIAS[i][1]),alt:true};
   for(i=0;i<ALIAS_MAIN.length;i++)if(ALIAS_MAIN[i].test(n))return {base:n,alt:false};return null}
 /* "Time A x Time B - 16:45": não é canal, é atalho de jogo; só o modo futebol usa */
@@ -969,7 +969,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="brand"><svg class="bm" viewBox="0 0 2000 2000" aria-hidden="true"><g fill="currentColor"><rect x="186.67" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="625.12" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1063.58" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1502.03" y="155.11" width="311.3" height="1689.28" rx="155.65"/></g></svg>Plei</div>
   <h2>Quem vai assistir?</h2>
   <div class="profs" id="profs"></div>
-  <p class="who-hint">Plei TV 2.5.129</p>
+  <p class="who-hint">Plei TV 2.5.131</p>
 </section>
 <section class="layer" id="pin"></section>
 
