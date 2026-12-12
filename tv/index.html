@@ -65,7 +65,7 @@ function rgInfo(name){var fm=famInfo(name);if(fm)return fm;var z=String(name||''
    n = opções "Canal 1, Canal 2"; nm = opções com o nome do canal (ESPN, ESPN 2) */
 var FAM=[[/^cine ?sky\b/,'Cine Sky','sx'],[/^hbo max\b/,'HBO Max','n'],[/^paramount ?(plus|\+)/,'Paramount Plus','n'],[/^amazon( prime)?\b/,'Amazon Prime','n'],[/^(canal )?goat\b/,'GOAT','n'],[/^caz[eé]( ?tv)?\b/,'CazéTV','n'],[/^champions( league)?\b/,'Champions League','n'],
   [/^dazn\b/,'DAZN','n'],[/^disney ?(\+|plus)/,'Disney+','n'],[/^espn\b/,'ESPN','nm'],[/^history\b/,'History','nm'],[/^nba( pass)?( live)?\b/,'NBA','n'],[/^n ?sportes?\b/,'NSportes','n'],
-  [/^premiere\b/,'Premiere','nm'],[/^sportv\b/,'SporTV','nm'],[/^sportynet\b/,'SportyNET','n'],[/^tnt sports\b/,'TNT Sports','n'],[/^ufc( fight pass)?\b/,'UFC Fight Pass','n']];
+  [/^premiere\b/,'Premiere','nm'],[/^sportv\b/,'SporTV','nm'],[/^sportynet\b/,'SportyNET','n'],[/^tnt sports\b/,'TNT Sports','n'],[/^paulistao\b/,'Paulistão','n'],[/^ufc( fight pass)?\b/,'UFC Fight Pass','n']];
 function famInfo(name){var r=String(name||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[()\-_.,&:]/g,' ').replace(/\s+/g,' ').trim();
   for(var i=0;i<FAM.length;i++){var m=r.match(FAM[i][0]);if(!m)continue;var rest=r.slice(m[0].length).trim(),d=rest.match(/\d+/),num=d?parseInt(d[0],10):0;
     var lab=FAM[i][2]==='sx'?(String(name).replace(/^\s*cine\s*sky\s*/i,'').replace(/\s*\b(19|20)\d{2}\b/g,'').trim()||'Principal'):FAM[i][2]==='nm'?FAM[i][1]+(rest?' '+rest.replace(/\b\w/g,function(c){return c.toUpperCase()}):''):(num?'Canal '+num:'Principal');
@@ -969,7 +969,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="brand"><svg class="bm" viewBox="0 0 2000 2000" aria-hidden="true"><g fill="currentColor"><rect x="186.67" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="625.12" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1063.58" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1502.03" y="155.11" width="311.3" height="1689.28" rx="155.65"/></g></svg>Plei</div>
   <h2>Quem vai assistir?</h2>
   <div class="profs" id="profs"></div>
-  <p class="who-hint">Plei TV 2.5.127</p>
+  <p class="who-hint">Plei TV 2.5.129</p>
 </section>
 <section class="layer" id="pin"></section>
 
