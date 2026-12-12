@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-<head><style id="lite">
+<head><meta charset="utf-8"><style id="lite">
 .glass,.b,[class]{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .glass{background:rgb(24 24 32 / .94)!important}
 [class]{-webkit-mask-image:none!important;mask-image:none!important}
@@ -22,6 +22,7 @@ html,body{background:#000!important;overflow:hidden!important;margin:0}
 .page{visibility:hidden}
 #stage{visibility:visible;position:fixed!important;left:0!important;top:0!important;z-index:99999;transform:scale(var(--k,1))!important;border-radius:0!important}
 </style><script>document.documentElement.style.setProperty("--k",(window.innerWidth/1920).toString())</script>
+<meta charset="utf-8">
 <script>/* regionais das emissoras abertas: "GLOBO SP", "EPTV CAMPINAS", "SBT RS"... viram {net, rg, sub}
    net = emissora (Globo, SBT, Record, Band); rg = sigla do estado (BR quando não diz); sub = afiliada/cidade, para diferenciar praças do mesmo estado */
 var RG_UF=[['rio grande do sul|porto alegre','RS'],['rio grande do norte|natal','RN'],['mato grosso do sul|campo grande','MS'],['mato grosso|cuiaba','MT'],
@@ -514,7 +515,7 @@ var OMK=String((dv('keys')||{}).omdb||'').trim(),US2BR={G:'L','TV-Y':'L','TV-G':
 function img(p,sz){return p?'https://image.tmdb.org/t/p/'+sz+p:''}
 function tmIdFor(x){var tt=x.k==='movie'?'movie':'tv';return x.tm?Promise.resolve(x.tm):tm('/search/'+tt+'?query='+encodeURIComponent(x.t)+(x.y?(tt==='movie'?'&year=':'&first_air_date_year=')+x.y:'')).then(function(r){var z=((r&&r.results)||[])[0];return z&&z.id})}
 function detail(x){if(!TMK||!x||!x.real)return Promise.resolve(null);if(DET[x.id])return DET[x.id];var key='det3:'+x.id,tt=x.k==='movie'?'movie':'tv';
-  return DET[x.id]=idb.get(key).then(function(c){if(c&&Date.now()-c.at<30*864e5)return c.v;
+  return DET[x.id]=idb.get(key).then(function(c){if(c&&Date.now()-c.at<30*864e5&&(c.v.aw!==undefined||!OMK)){awPut(x,c.v);return c.v}
     return tmIdFor(x).then(function(id){if(!id)return null;return tm('/'+tt+'/'+id+'?append_to_response=credits,external_ids,'+(tt==='movie'?'release_dates':'content_ratings')).then(function(d){
       var ci='';if(tt==='movie'){var rd=(d.release_dates&&d.release_dates.results)||[],br=rd.filter(function(r){return r.iso_3166_1==='BR'})[0],us=rd.filter(function(r){return r.iso_3166_1==='US'})[0];
           ci=(br&&(br.release_dates.filter(function(z){return z.certification})[0]||{}).certification)||'';if(!ci&&us)ci=US2BR[(us.release_dates.filter(function(z){return z.certification})[0]||{}).certification]||''}
@@ -526,14 +527,15 @@ function detail(x){if(!TMK||!x||!x.real)return Promise.resolve(null);if(DET[x.id
         d:tt==='movie'?(rt?(rt>=60?Math.floor(rt/60)+'h'+(rt%60?' '+(rt%60)+'min':''):rt+' min'):''):(ns?ns+(ns>1?' temporadas':' temporada'):''),
         cast:dirs.concat(((d.credits&&d.credits.cast)||[]).slice(0,10).map(function(c){return {n:c.name,r:c.character||'',img:img(c.profile_path,'w185')}})),rates:[],tm:id};
       var imdb=(d.external_ids||{}).imdb_id||d.imdb_id,tmr=d.vote_count>20&&d.vote_average?{v:'★ '+d.vote_average.toFixed(1).replace('.',','),s:'TMDB'}:null;
-      var om=imdb&&OMK?fetch('https://www.omdbapi.com/?i='+imdb+'&apikey='+encodeURIComponent(OMK)).then(function(r){return r.json()}).then(function(o){(o.Ratings||[]).forEach(function(r){
+      v.imdb=imdb||'';v.y=Number(String(d.release_date||d.first_air_date||'').slice(0,4))||0;
+      var om=imdb&&OMK?fetch('https://www.omdbapi.com/?i='+imdb+'&apikey='+encodeURIComponent(OMK)).then(function(r){return r.json()}).then(function(o){awParse(v,o);(o.Ratings||[]).forEach(function(r){
           if(r.Source==='Internet Movie Database')v.rates.push({v:'★ '+r.Value.split('/')[0].replace('.',','),s:'IMDb'});else if(r.Source==='Rotten Tomatoes'){var n=parseInt(r.Value,10);v.rates.push({v:r.Value,s:n>=60?'Fresh':'Rotten',rot:n})}else if(r.Source==='Metacritic')v.rates.push({v:r.Value.split('/')[0],s:'Metascore',mc:Number(r.Value.split('/')[0])})})}).catch(function(){}):Promise.resolve();
       var MDK=String((dv('keys')||{}).mdb||'').trim(),has=function(re){return v.rates.some(function(z){return re.test(z.s)})};
       return om.then(function(){if(!imdb||!MDK||(has(/IMDb/)&&has(/Fresh|Rotten/)&&has(/Metascore/)))return;
         return fetch('https://mdblist.com/api/?apikey='+encodeURIComponent(MDK)+'&i='+imdb).then(function(r){return r.json()}).then(function(o){var g=function(src){return ((o.ratings||[]).filter(function(z){return z.source===src})[0]||{}).value};
           if(!has(/IMDb/)&&g('imdb'))v.rates.unshift({v:'★ '+String(g('imdb')).replace('.',','),s:'IMDb'});
           if(!has(/Fresh|Rotten/)&&g('tomatoes')){var n=Number(g('tomatoes'));v.rates.push({v:n+'%',s:n>=60?'Fresh':'Rotten'})}
-          if(!has(/Metascore/)&&g('metacritic'))v.rates.push({v:String(g('metacritic')),s:'Metascore'})}).catch(function(){})}).then(function(){if(!v.rates.length&&tmr)v.rates.push(tmr);idb.set(key,{at:Date.now(),v:v});return v})})})}).catch(function(){DET[x.id]=null;return null})}
+          if(!has(/Metascore/)&&g('metacritic'))v.rates.push({v:String(g('metacritic')),s:'Metascore'})}).catch(function(){})}).then(function(){if(!v.rates.length&&tmr)v.rates.push(tmr);if(v.aw===undefined)v.aw=0;awPut(x,v);idb.set(key,{at:Date.now(),v:v});return v})})})}).catch(function(){DET[x.id]=null;return null})}
 // episódios de uma série (lista IPTV), guardados 12 h
 var EPS={};function episodes(x){if(!x||!x.real||x.k!=='series')return Promise.resolve(null);var sv0=window.pickVer?pickVer(x):(x.vers&&x.vers[0])||{},sid=sv0.id||(x.vers&&x.vers[0]&&x.vers[0].id),key='eps:'+sid,ek=x.id+':'+sid;if(EPS[ek])return EPS[ek];
   return EPS[ek]=idb.get(key).then(function(c){if(c&&Date.now()-c.at<12*3600e3)return c.v;return api('get_series_info&series_id='+encodeURIComponent(sid)).then(function(r){var E=(r&&r.episodes)||{},out={};
@@ -584,7 +586,33 @@ function load(){if(!on)return;idb.get('vod:'+acc.host+':'+acc.user).then(functio
     (window.calm||function(k,f){f()})('vodlist',function(){var it=titles('movie',a[0],a[1]).concat(titles('series',a[2],a[3]));if(!it.length)return;idb.set('vod:'+acc.host+':'+acc.user,{at:Date.now(),items:it});deliver(it)})}).catch(function(e){window.PleiVodErr=String(e&&e.message||e)})},c?8000:1500)})}
 function estr(T){var l=T.filter(function(x){return x.real&&x.k==='movie'&&x.st==='Estreias'}).sort(function(a,b){return b.add-a.add});
   if(l.length<6){var yy=new Date().getFullYear();l=T.filter(function(x){return x.real&&x.k==='movie'&&x.y>=yy-1}).sort(function(a,b){return b.y-a.y||b.add-a.add})}return l}
-window.PleiVod={on:on,home:home,info:info,detail:detail,episodes:episodes,bind:function(r){R=r;if(items)deliver(items)},estr:estr,newest:function(T,k){return T.filter(function(x){return x.real&&x.k===k}).sort(function(a,b){return b.add-a.add})}};
+// ---------- Premiados: Oscar, Emmy e Globo de Ouro (mesma lógica do celular: o OMDb diz quantos, o Wikidata diz as categorias) ----------
+function awParse(v,o){var aw=String((o&&o.Awards)||''),w=0,lab=[];aw.replace(/Won (\d+) (Oscar|Primetime Emmy|Golden Globe)s?/gi,function(z,n,k2){w+=+n;lab.push(n+' '+(/oscar/i.test(k2)?(+n>1?'Oscars':'Oscar'):/emmy/i.test(k2)?(+n>1?'Emmys':'Emmy'):(+n>1?'Globos de Ouro':'Globo de Ouro')));return z});
+  v.aw=w;v.awl=lab[0]||'';v.awk=[/Won \d+ Oscar/i.test(aw)?'oscar':'',/Won \d+ Primetime Emmy/i.test(aw)?'emmy':'',/Won \d+ Golden Globe/i.test(aw)?'globo':''].filter(Boolean);v.ir=parseFloat(o&&o.imdbRating)||0}
+var AWM=(function(){try{return JSON.parse(localStorage.getItem('plei.tv.aw')||'{}')}catch(e){return {}}})(),awT=0;
+function awSave(){clearTimeout(awT);awT=setTimeout(function(){try{localStorage.setItem('plei.tv.aw',JSON.stringify(AWM))}catch(e){}},2000)}
+function awPut(x,v){if(!x||!v||v.aw===undefined)return;var o=AWM[x.id]||{};AWM[x.id]={n:v.aw||0,k:(v.awk||[])[0]||'',l:v.awl||'',ir:v.ir||0,imdb:v.imdb||'',cats:o.cats};awSave()}
+// prêmios que o celular já descobriu (linha "awards" sincronizada), pelo código do TMDB
+function shared(){var d=null;try{d=JSON.parse(localStorage.getItem('plei.tv.d.awards'))}catch(e){}return (d&&d.v)||{}}
+function awards(){var B=window.__BY;if(!B)return [];var sh=shared(),out=[],seen={};
+  B.forEach(function(x){if(!x.real||seen[x.id])return;var m=AWM[x.id],s=x.tm&&sh[(x.k==='movie'?'movie:':'series:')+x.tm],a=null;
+    if(m&&m.n>0)a={k:m.k||'oscar',n:m.n,lab:m.l||'',cats:m.cats||[]};else if(s&&s[0]>0){var ks=String(s[2]||'').split(',').filter(Boolean);a={k:ks[0]||'oscar',n:s[0],lab:s[1]||'',cats:String(s[3]||'').split(',').filter(Boolean)}}
+    if(a){if(!a.lab)a.lab=a.n+' prêmio'+(a.n>1?'s':'');seen[x.id]=1;out.push({x:x,a:a})}});return out.sort(function(a,b){return b.a.n-a.a.n})}
+// procura premiados aos poucos (dos mais novos para os mais antigos), sem gastar a cota do OMDb de uma vez
+var scanning=0;function awScan(n,cb){if(scanning||!OMK||!TMK||!window.__BY)return;var todo=[];window.__BY.forEach(function(x){if(x.real&&x.img&&!AWM[x.id])todo.push(x)});
+  todo.sort(function(a,b){return (b.y||0)-(a.y||0)||(b.add||0)-(a.add||0)});todo=todo.slice(0,n||40);if(!todo.length)return;scanning=1;var i=0,k=0;
+  function w(){if(i>=todo.length)return Promise.resolve();var x=todo[i++];return detail(x).catch(function(){}).then(function(){if(++k%10===0&&cb)cb();return w()})}
+  Promise.all([w(),w(),w()]).then(function(){scanning=0;awCats();if(cb)cb()})}
+// categorias pelo Wikidata (código do IMDb)
+var AWC_RX=[['film',/Academy Award for Best Picture|Golden Globe Award for Best Motion Picture/i],['series',/Primetime Emmy Award for Outstanding (Drama|Comedy|Limited|Miniseries)|Golden Globe Award for Best (Television Series|Miniseries|Limited)/i],
+  ['direction',/Best Director|Outstanding Directing/i],['actor',/(Best|Outstanding Lead) Actor(?! in a Supporting)|Best Performance by an Actor in a (Motion Picture|Television Series)(?!.*Supporting)/i],
+  ['actress',/(Best|Outstanding Lead) Actress(?! in a Supporting)|Best Performance by an Actress in a (Motion Picture|Television Series)(?!.*Supporting)/i],['supporting',/Supporting (Actor|Actress)/i],
+  ['writing',/Screenplay|Outstanding Writing/i],['animation',/Animated Feature|Animated Program/i],['international',/International Feature|Foreign Language Film/i]];
+var catBusy=0;function awCats(){if(catBusy)return;var todo=Object.keys(AWM).filter(function(id){var m=AWM[id];return m.n>0&&m.imdb&&!m.cats}).slice(0,60);if(!todo.length)return;catBusy=1;
+  var ids=todo.map(function(id){return '"'+AWM[id].imdb.replace(/[^a-z0-9]/gi,'')+'"'}).join(' '),q='SELECT ?imdb ?l WHERE { VALUES ?imdb { '+ids+' } ?it wdt:P345 ?imdb; wdt:P166 ?a. ?a rdfs:label ?l. FILTER(LANG(?l)="en") }';
+  fetch('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(q),{headers:{Accept:'application/sparql-results+json'}}).then(function(r){return r.json()}).then(function(j){var by={};((j.results&&j.results.bindings)||[]).forEach(function(b){(by[b.imdb.value]=by[b.imdb.value]||[]).push(b.l.value)});
+    todo.forEach(function(id){var ls=by[AWM[id].imdb]||[];AWM[id].cats=AWC_RX.filter(function(c){return ls.some(function(l){return c[1].test(l)})}).map(function(c){return c[0]})});awSave();if(window.awRefresh)awRefresh()}).catch(function(){}).then(function(){catBusy=0})}
+window.PleiVod={awards:awards,awScan:awScan,on:on,home:home,info:info,detail:detail,episodes:episodes,bind:function(r){R=r;if(items)deliver(items)},estr:estr,newest:function(T,k){return T.filter(function(x){return x.real&&x.k===k}).sort(function(a,b){return b.add-a.add})}};
 load();
 })();
 </script>
@@ -693,7 +721,7 @@ var busy=null;function pull(){var H=house();if(!H)return Promise.resolve(null);i
 function seenMap(){var d=ld('plei.tv.d.seen.'+pid());return Object.assign({},(d&&d.v)||{})}
 function seenKey(x,m){var t=x.k==='movie'?'movie:':'series:',ids=(x.vers||[]).map(function(v){return String(v.id)}),has=ids.filter(function(i){return m[t+i]})[0];return t+(has||gid(x))}
 // leva o "visto" do celular para a TV (S.seen da tela)
-function applySeen(){try{if(typeof S==='undefined'||!S.seen||!window.__BY)return;var m=seenMap(),keep={};
+function applySeen(){try{if(typeof S==='undefined'||!S.seen||!window.__BY)return;if(S.fav)S.fav=new Set(favItems().map(function(o){return o.x.id}));var m=seenMap(),keep={};
   Object.keys(m).forEach(function(k){var i=k.indexOf(':'),x=bySid(k.slice(i+1));if(!x)return;keep[x.id]=1;var r=S.seen[x.id]&&typeof S.seen[x.id]==='object'?S.seen[x.id]:{};r.like=m[k].like==null?null:m[k].like;r.sync=1;if(x.k==='series')r.all=true;S.seen[x.id]=r});
   Object.keys(S.seen).forEach(function(id){var r=S.seen[id];if(r&&r.sync&&!keep[id]){if(r.all)delete r.all;delete r.sync;if(!r.seas&&!r.eps)delete S.seen[id]}})}catch(e){}}
 function epsOf(x){var o=[];Object.keys(x.eps||{}).forEach(function(s){(x.eps[s]||[]).forEach(function(e){o.push({se:+s,e:e})})});return o}
@@ -709,6 +737,11 @@ function epDone(ep){var p=ep&&get('e'+ep.id);return !!(p&&p.done)}
 function hist(x,ep,se){if(!x||!x.real||!on())return;var key='hist.'+pid(),d=ld('plei.tv.d.'+key),l=((d&&d.v)||[]).slice(),id=gid(x),t=x.k;
   var old=l.filter(function(h){return h.t===t&&(x.vers||[]).some(function(v){return String(v.id)===String(h.id)})})[0]||{};
   l=[Object.assign({},old,{t:t,id:old.id||id,at:Date.now(),n:x.t,img:x.img||''},ep?{ep:String(ep.id),se:se,en:ep.n}:{})].concat(l.filter(function(h){return h!==old})).slice(0,80);putRow(key,l)}
+// favoritos de filmes e séries: a mesma lista do celular (linha favs.<perfil>), nos dois sentidos
+function favData(){var d=ld('plei.tv.d.favs.'+pid());return Object.assign({live:[],movie:[],series:[]},(d&&d.v)||{})}
+function favItems(){var f=favData(),o=[],s={};['movie','series'].forEach(function(t){(f[t]||[]).forEach(function(e){var x=bySid(e.id);if(x&&!s[x.id]){s[x.id]=1;o.push({x:x,at:e.at||0})}})});return o.sort(function(a,b){return b.at-a.at})}
+function favToggle(x){if(!x||!x.real)return false;var f=favData(),t=x.k==='movie'?'movie':'series',ids=(x.vers||[]).map(function(v){return String(v.id)}),l=(f[t]||[]).slice(),has=l.some(function(e){return ids.indexOf(String(e.id))>=0});
+  if(has)l=l.filter(function(e){return ids.indexOf(String(e.id))<0});else l.unshift({id:gid(x),n:x.t,img:x.img||'',at:Date.now()});f[t]=l;putRow('favs.'+pid(),f);return !has}
 function mins(s){return Math.max(1,Math.round(s/60))}
 function cw(kind){var d=ld('plei.tv.d.hist.'+pid()),l=(d&&d.v)||[],out=[],seenIds={};
   l.forEach(function(h){if(out.length>=12||(kind!=='all'&&h.t!==kind))return;var x=bySid(h.id);if(!x||seenIds[x.id])return;
@@ -726,7 +759,7 @@ function cw(kind){var d=ld('plei.tv.d.hist.'+pid()),l=(d&&d.v)||[],out=[],seenId
 setInterval(function(){if(document.visibilityState==='visible'&&on())pull()},90e3);
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&on())pull();else if(Object.keys(PEND).length)pushProg()});
 function histItems(){var d=ld('plei.tv.d.hist.'+pid()),l=(d&&d.v)||[],o=[],seen={};l.forEach(function(h){var x=bySid(h.id);if(x&&!seen[x.id]){seen[x.id]=1;o.push({x:x,at:h.at||0})}});return o}
-window.PleiSync={histItems:histItems,on:on,get:get,put:put,clear:clear,seen:seen,epDone:epDone,applySeen:applySeen,hist:hist,cw:cw,pull:pull,flush:pushProg,gid:gid,bySid:bySid};
+window.PleiSync={favItems:favItems,favToggle:favToggle,histItems:histItems,on:on,get:get,put:put,clear:clear,seen:seen,epDone:epDone,applySeen:applySeen,hist:hist,cw:cw,pull:pull,flush:pushProg,gid:gid,bySid:bySid};
 })();
 </script>
 <style>
@@ -845,7 +878,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="brand"><svg class="bm" viewBox="0 0 2000 2000" aria-hidden="true"><g fill="currentColor"><rect x="186.67" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="625.12" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1063.58" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1502.03" y="155.11" width="311.3" height="1689.28" rx="155.65"/></g></svg>Plei</div>
   <h2>Quem vai assistir?</h2>
   <div class="profs" id="profs"></div>
-  <p class="who-hint">Plei TV 2.5.103</p>
+  <p class="who-hint">Plei TV 2.5.111</p>
 </section>
 <section class="layer" id="pin"></section>
 
@@ -1722,7 +1755,7 @@ function setF(e){if(!e)return;if(F)F.classList.remove('f');F=e;e.classList.add('
   const inn=e.closest('.inner');if(inn){const box=inn.parentElement.getBoundingClientRect(),r=e.getBoundingClientRect(),k=scale();const cur=Number(inn.dataset.y||0);let y=cur;
     const gr=e.closest('.grid');let br;if(gr){const r0=e.getBoundingClientRect();br={top:r0.top,bottom:r0.bottom};if(e.offsetTop<=gr.firstElementChild.offsetTop+5){const sec=gr.closest('.row')||gr.parentElement;br.top=Math.min(br.top,(sec.querySelector('h2,h3')||sec).getBoundingClientRect().top)}}else{const blk=e.closest('.row,.hero')||e;br=blk.getBoundingClientRect()}
     if(e.closest('.hero'))y=0;else{if(br.bottom>box.bottom-30)y=cur-(br.bottom-box.bottom+60)/k;if(br.top<box.top+40)y=cur+(box.top-br.top+60)/k}
-    {const fr=inn.querySelector('.row');if(fr&&fr.contains(e)&&!inn.querySelector('.hero'))y=0}
+    {const fr=inn.querySelector('.row');if(fr&&fr.contains(e)&&!inn.querySelector('.hero')&&!e.closest('.grid'))y=0}
     y=Math.min(0,y);inn.dataset.y=y;(window.glide?glide(inn,y):inn.style.transform=`translateY(${y}px)`)}
   }
 // ficha do título em linhas: se a seta para cima/baixo não achar nada logo acima/abaixo (ex.: do 4K, que fica à direita),
@@ -1828,11 +1861,14 @@ const AWD={m1:['oscar',3,['film','direction','writing']],m2:['oscar',2,['actress
   m7:['oscar',1,['supporting']],s3:['globo',1,['actress']],m8:['oscar',2,['direction','actor']],s6:['emmy',2,['actor']],m6:['globo',1,['film']]};
 const AWC=[['film','Melhor filme'],['series','Melhor série'],['direction','Direção'],['actor','Ator'],['actress','Atriz'],['supporting','Coadjuvante'],['writing','Roteiro'],['animation','Animação'],['international','Filme internacional']];
 const awLab=(k,n)=>k==='oscar'?`${n} Oscar${n>1?'s':''}`:k==='emmy'?`${n} Emm${n>1?'ys':'y'}`:`${n} Globo${n>1?'s':''} de Ouro`;
-const AWL=()=>T.filter(x=>AWD[x.id]).map(x=>{const [k,n,c]=AWD[x.id];return {x,a:{k,n,lab:awLab(k,n),cats:c}}}).sort((a,b)=>b.a.n-a.a.n);
+// no app real: premiados do seu catálogo (OMDb + Wikidata, e o que o celular já descobriu); no protótipo, os de exemplo
+const AWL=()=>window.__VOD&&window.PleiVod&&PleiVod.awards?PleiVod.awards():T.filter(x=>AWD[x.id]).map(x=>{const [k,n,c]=AWD[x.id];return {x,a:{k,n,lab:awLab(k,n),cats:c}}}).sort((a,b)=>b.a.n-a.a.n);
 S.aw={f:'all',p:'',c:'',d:'',o:'aw',u:false};S.awOpen='';
-function drawAw(){const A=S.aw,o=S.awOpen,PZ={oscar:'Oscar',emmy:'Emmy',globo:'Globo de Ouro'},OD={aw:'Prêmios',az:'Alfabética',new:'Mais recentes',old:'Mais antigos',ir:'Notas'},DC={'2020':'Anos 20','2010':'Anos 10','old':'Antes de 2010'};
+// premiados novos chegando: redesenha a página (ou a home) quando você para de navegar
+window.awRefresh=()=>calm('aw',()=>{if(S.layer!=='app')return;if(S.view==='awards')drawAw();else if(S.view==='home')homeRefresh()},800);
+function drawAw(){if(window.__VOD&&window.PleiVod&&PleiVod.awScan&&!S.awScanned){S.awScanned=1;PleiVod.awScan(80,()=>window.awRefresh&&awRefresh())}const A=S.aw,o=S.awOpen,PZ={oscar:'Oscar',emmy:'Emmy',globo:'Globo de Ouro'},OD={aw:'Prêmios',az:'Alfabética',new:'Mais recentes',old:'Mais antigos',ir:'Notas'},DC={'2020':'Anos 20','2010':'Anos 10','old':'Antes de 2010'};
   const ok=i=>(A.f==='all'||i.x.k===A.f)&&(!A.p||i.a.k===A.p)&&(!A.c||i.a.cats.includes(A.c))&&(!A.u||!S.seen[i.x.id])&&(!A.d||(A.d==='old'?i.x.y<2010:i.x.y>=+A.d&&i.x.y<+A.d+10));
-  const im=x=>parseFloat(x.im.replace(',','.')),srt=(a,b)=>A.o==='az'?a.x.t.localeCompare(b.x.t,'pt'):A.o==='new'?b.x.y-a.x.y:A.o==='old'?a.x.y-b.x.y:A.o==='ir'?im(b.x)-im(a.x):b.a.n-a.a.n||im(b.x)-im(a.x);
+  const im=x=>parseFloat(String(x.im||'0').replace(',','.'))||0,srt=(a,b)=>A.o==='az'?a.x.t.localeCompare(b.x.t,'pt'):A.o==='new'?b.x.y-a.x.y:A.o==='old'?a.x.y-b.x.y:A.o==='ir'?im(b.x)-im(a.x):b.a.n-a.a.n||im(b.x)-im(a.x);
   const won=AWL().filter(ok).sort(srt),any=A.f!=='all'||A.p||A.c||A.d||A.o!=='aw'||A.u;
   // gosto do perfil: gêneros do que viu e curtiu e do que salvou
   const tw={};Object.entries(S.seen).forEach(([id,r])=>{const x=byId(id);if(x)tw[x.g]=(tw[x.g]||0)+(r.like===false?-1:r.like?1.5:.6)});S.fav.forEach(id=>{const x=byId(id);if(x)tw[x.g]=(tw[x.g]||0)+1.2});
@@ -1921,10 +1957,12 @@ function svcNav(e){const g=$('#svcGrid');if(!g)return;const ps=[...g.querySelect
 function svcMore(){if(S.svcBusy||S.svcN>=S.svcPool.length)return;S.svcBusy=true;$('#svcLoad').classList.add('on');
   setTimeout(()=>{const g=$('#svcGrid');if(!g){S.svcBusy=false;return}const add=S.svcPool.slice(S.svcN,S.svcN+6);S.svcN+=add.length;g.insertAdjacentHTML('beforeend',add.map(x=>po(x)).join(''));$('#svcLoad').classList.remove('on');S.svcBusy=false},120)}
 // home com a lista real (fileiras montadas pelo PleiVod.home)
-function homeRealRows(R){return row('Você pode gostar',R.you.map(x=>po(x)).join(''),'big')+row('Na sua vibe',R.vibe.map(x=>po(x)).join(''))+row('Lançamentos',R.rel.length?xrow(R.rel):'','xr')
+function homeRealRows(R){const AW=AWL();if(AW.length<4&&window.PleiVod&&PleiVod.awScan&&!S.awHome){S.awHome=1;setTimeout(()=>PleiVod.awScan(30,()=>window.awRefresh&&awRefresh()),15000)}
+  return row('Você pode gostar',R.you.map(x=>po(x)).join(''),'big')+row('Na sua vibe',R.vibe.map(x=>po(x)).join(''))+row('Lançamentos',R.rel.length?xrow(R.rel):'','xr')
   +row('Bem avaliados',R.top.map((z,i)=>`<div class="rk"><em>${i+1}</em>${po(z,z.im?'★ '+z.im:'')}</div>`).join(''))+row('Chegou à sua lista',R.arr.map(([z,t])=>po(z,t)).join(''))
   +row('Novos episódios',R.neweps.map(([z,t])=>po(z,t,'nw')).join(''))+row('Enquanto come',R.eat.map(([z,t])=>po(z,t)).join(''))+row('Cabe na sua noite',R.night.map(([z,t])=>po(z,t)).join(''))
-  +row('Em alta',R.hot.map((z,i)=>po(z,'#'+(i+1),'rkb'+(i<3?' m'+(i+1):''))).join(''))}
+  +row('Em alta',R.hot.map((z,i)=>po(z,'#'+(i+1),'rkb'+(i<3?' m'+(i+1):''))).join(''))
+  +(AW.length>=4?row('Premiados',AW.slice(0,9).map(i=>po(i.x,i.a.lab,'awt')).join('')+`<button class="awmore" data-f data-aw="go"><span>${ic('chev',40)}</span><b>Ver mais</b><small>${AW.length} premiados</small></button>`,'gold'):'')}
 // destaques da home com a lista real: completa sinopse, fundo e notas e redesenha só o cartão
 function hcFill(){const L=HS();L.forEach((o,i)=>{if(o.id===undefined)return;const x=byId(o.id);if(!x||!x.real||x.__hc||!window.PleiVod||!PleiVod.detail)return;x.__hc=1;
   PleiVod.detail(x).then(d=>{if(!d)return;['syn','bd','g','ci','d','rates','tp'].forEach(k=>{if(d[k]!=null&&d[k]!=='')x[k]=d[k]});if(x.tp&&/[^\u0000-\u024F\s\d\p{P}]/u.test(x.t))x.t=x.tp;const tr=$('#htrack');if(!tr||S.view!=='home')return;const old=tr.children[i];if(!old||old.dataset.open!==x.id)return;const wasF=F===old;
@@ -2081,8 +2119,10 @@ if(k==='newall'){$('#gridIn').innerHTML=`<h2>Novos episódios</h2><div class="gr
   const l=k==='seen'?T.filter(x=>S.seen[x.id]):k==='favs'?T.filter(x=>S.fav.has(x.id)):T.filter(x=>!(x.demo&&window.__VOD)&&x.k===k);
   $('#gridIn').innerHTML=`<h2>${{movie:'Filmes',series:'Séries',favs:'Favoritos',seen:'Vistos'}[k]}</h2>${l.length?`<div class="grid">${l.slice(0,window.__VOD?150:1e9).map(x=>po(x)).join('')}</div>`:`<p style="font-size:28px;color:var(--mu)">Nada por aqui ainda.</p>`}`;$('#gridIn').dataset.y=0;$('#gridIn').style.transform=''}
 // favoritos: canais salvos em caixas, depois filmes e séries com capa
-function drawFavs(){if(!S.chFav.size)[0,1,6,3].forEach(i=>S.chFav.add(i));
-  const chs=[...S.chFav].map(i=>[i,CH[i]]).filter(z=>z[1]),mv=T.filter(x=>x.k==='movie'&&S.fav.has(x.id)),sr=T.filter(x=>x.k==='series'&&S.fav.has(x.id));
+function drawFavs(){const real=!!(window.__VOD&&window.PleiSync&&PleiSync.favItems);if(!S.chFav.size&&!(window.PleiLive&&PleiLive.on))[0,1,6,3].forEach(i=>S.chFav.add(i));
+  // no app real: filmes e séries salvos no celular ou na TV (mais recentes primeiro); no protótipo, os de exemplo
+  const FI=real?PleiSync.favItems().map(o=>o.x):null;if(real)S.fav=new Set(FI.map(x=>x.id));
+  const chs=[...S.chFav].map(i=>[i,CH[i]]).filter(z=>z[1]),mv=real?FI.filter(x=>x.k==='movie'):T.filter(x=>x.k==='movie'&&S.fav.has(x.id)),sr=real?FI.filter(x=>x.k==='series'):T.filter(x=>x.k==='series'&&S.fav.has(x.id));
   const empty=t=>`<p class="fvempty">${t}</p>`;
   $('#gridIn').innerHTML=`<h2>Favoritos</h2><div class="rows fvrows">${row('Canais',chs.length?chs.map(([i,c])=>`<button class="lc" data-f data-live="${i}" style="--h:${c.h};--k:var(--tv)">${window.lcImg?lcImg(c):''}<span class="lv"><i></i>${c.n} · ${esc(c.name)}</span><b>${esc(/^ao vivo/i.test(c.now.split(' · ')[0]||'')?c.name:c.now.split(' · ')[0])}</b><small>${esc(c.now.split(' · ')[1]||'Ao vivo agora')}</small><span class="pb"><i style="width:${c.p*100}%"></i></span></button>`).join(''):empty('Salve canais pelo player (◀ Opções) para eles aparecerem aqui.'))}${row('Filmes',mv.length?mv.map(x=>po(x)).join(''):empty('Nenhum filme salvo ainda.'))}${row('Séries',sr.length?sr.map(x=>po(x)).join(''):empty('Nenhuma série salva ainda.'))}</div>`;
   $('#gridIn').dataset.y=0;$('#gridIn').style.transform=''}
@@ -2262,7 +2302,7 @@ function ok(){const e=F;if(!e)return;const d=e.dataset;
   if(d.seenopt){const id=S.det.id,o=d.seenopt;S.seenMenu=false;if(window.PleiSync&&S.det.real){const t=o==='e'?epTarget(S.det):null;PleiSync.seen(S.det,o,o==='s'?S.season:t?t.key:null)}if(o==='x'){delete S.seen[id];toast('Desmarcado');drawDet();setF($('#det [data-seen]'));return}const r=S.seen[id]||(S.seen[id]={like:null});if(o==='e'){const t=epTarget(S.det);if(t){r.eps=[...new Set([...(r.eps||[]),t.key])];toast(`T${t.se} E${t.n} marcado como visto`)}}else if(o==='a'){r.all=true;toast('Série marcada como vista')}else{r.seas=[...new Set([...(r.seas||[]),S.season])];toast('Temporada '+S.season+' marcada como vista')}drawDet(r.like==null&&o==='a');if(!(r.like==null&&o==='a'))setF($('#det [data-seen]'));return}
   if(d.seen!==undefined){const id=S.det.id;if(window.PleiSync&&S.det.real)PleiSync.seen(S.det,S.seen[id]?'off':'on');if(S.seen[id]){delete S.seen[id];toast('Desmarcado');drawDet()}else{S.seen[id]={like:null};toast('Marcado como visto');drawDet(true)}return}
   if(d.like!==undefined){S.seen[S.det.id].like=d.like==='1';if(window.PleiSync&&S.det.real)PleiSync.seen(S.det,'like',d.like==='1');toast(d.like==='1'?'Curtiu, anotado':'Não curtiu, anotado');drawDet();setF($('#det [data-seen]'));return}
-  if(d.fav!==undefined){const id=S.det.id;S.fav.has(id)?S.fav.delete(id):S.fav.add(id);toast(S.fav.has(id)?'Adicionado aos favoritos':'Removido dos favoritos');drawDet();setF($('#det [data-fav]'));return}
+  if(d.fav!==undefined){const id=S.det.id;if(S.det.real&&window.PleiSync&&PleiSync.favToggle){PleiSync.favToggle(S.det);S.fav=new Set(PleiSync.favItems().map(o=>o.x.id));if(!S.fav.has(id)&&PleiSync.favItems().length===0)S.fav.delete(id)}else S.fav.has(id)?S.fav.delete(id):S.fav.add(id);toast(S.fav.has(id)?'Adicionado aos favoritos':'Removido dos favoritos');drawDet();setF($('#det [data-fav]'));return}
   if(d.sea){S.season=Number(d.sea);drawDet();setF($(`#det [data-sea="${d.sea}"]`));return}
   if(d.pk&&(byId((S.pl||{}).id)||{}).real&&window.PleiVP&&PleiVP.on&&['p','r','f','n'].includes(d.pk)){wake();if(d.pk==='p'){const ps=PleiVP.toggle();e.innerHTML=ic(ps?'play':'pause')}else if(d.pk==='n')plNext(false);else{PleiVP.seek(d.pk==='r'?-10:30);toast(d.pk==='r'?'−10 s':'+30 s')}return}
   if(d.pk){wake();if(d.pk==='p'){const v=$('#pl video.tvv');let ps;if(v){if(v.paused){const q=v.play();if(q&&q.catch)q.catch(()=>{});ps=false}else{v.pause();ps=true}}else ps=!e.innerHTML.includes('M8 5v14');e.innerHTML=ic(ps?'play':'pause');toast(ps?'Pausado':'Continuando')}else if(d.pk==='a'){if(S.epsOn)epsOpen(false);cfgOpen(true);}else if(d.pk==='e'){if(S.cfgOn)cfgOpen(false);epsOpen(true);}else if(d.pk==='n'){const x=byId(S.pl.id);if(S.pep<8)S.pep++;else if(S.pse<nSeas(x)){S.pse++;S.pep=1}$('#psub').innerHTML=epSub(x);toast(`Tocando T${S.pse} E${S.pep}`)}else{const v=$('#pl video.tvv');if(v&&v.duration){v.currentTime=Math.min(v.duration-.5,Math.max(0,v.currentTime+(d.pk==='r'?-10:30)));pSync()}toast(d.pk==='r'?'−10 s':'+30 s')}}}
@@ -2321,7 +2361,8 @@ function key(k){
   if(k==='MediaPlayPause'){if(S.layer==='pl'){if(S.pl.live!==undefined){toast('Ao vivo não pausa');return}const p=$('#pl [data-pk="p"]');if(p){setF(p);ok()}return}
     if(S.layer==='det'){const p=$('#det [data-play]');if(p){setF(p);ok()}return}if(F&&F.dataset.hc!==undefined&&F.dataset.open){openPl({id:F.dataset.open});return}ok();return}
   ({ArrowUp:()=>move('up'),ArrowDown:()=>move('down'),ArrowLeft:()=>move('left'),ArrowRight:()=>move('right'),Enter:ok,Escape:back,Backspace:back,PageUp:()=>{if(S.layer==='pl')zap(-1);else if(S.view==='live'){S.ch=(S.ch-1+CH.length)%CH.length;drawLive();setF($(`#chl .ch[data-chi="${S.ch}"]`))}},PageDown:()=>{if(S.layer==='pl')zap(1);else if(S.view==='live'){S.ch=(S.ch+1)%CH.length;drawLive();setF($(`#chl .ch[data-chi="${S.ch}"]`))}}}[k]||(()=>{if(/^[0-9]$/.test(k)){if(S.layer==='pin')pinKey(k);else num(k)}}))()}
-document.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape','Backspace','PageUp','PageDown','MediaPlayPause'].includes(e.key)||/^[0-9]$/.test(e.key)){e.preventDefault();key(e.key)}});
+// segurar a seta: no máximo ~9 passos por segundo, para a TV conseguir desenhar cada passo (sem tela vazia ao rolar rápido)
+let repT=0;document.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape','Backspace','PageUp','PageDown','MediaPlayPause'].includes(e.key)||/^[0-9]$/.test(e.key)){e.preventDefault();if(e.repeat&&/^Arrow/.test(e.key)){const n=Date.now();if(n-repT<110)return;repT=n}key(e.key)}});
 $('#stage').addEventListener('click',e=>{const t=e.target.closest('[data-f]');if(!t)return;setF(t);ok()});
 $('.nums').innerHTML=[1,2,3,4,5,6,7,8,9,'',0,''].map(n=>n===''?'<span></span>':`<button data-key="${n}">${n}</button>`).join('');
 document.querySelector('.remote').addEventListener('click',e=>{const b=e.target.closest('[data-key]');if(!b)return;const k=b.dataset.key;
@@ -2359,7 +2400,7 @@ restoreSt();
   try{tizen.tvinputdevice.registerKeyBatch(['ChannelUp','ChannelDown','MediaPlayPause','MediaPlay','MediaPause','MediaRewind','MediaFastForward','0','1','2','3','4','5','6','7','8','9'])}catch(e){}
   var map={10009:'Escape',427:'PageUp',428:'PageDown',10252:'MediaPlayPause',415:'MediaPlayPause',19:'MediaPlayPause'};
   document.addEventListener('keydown',function(e){var m=map[e.keyCode];
-    if(m&&e.key!==m&&!e.__plei){e.preventDefault();e.stopImmediatePropagation();var ev=new KeyboardEvent('keydown',{key:m,bubbles:true,cancelable:true});ev.__plei=1;document.dispatchEvent(ev)}},true);
+    if(m&&e.key!==m&&!e.__plei){e.preventDefault();e.stopImmediatePropagation();var ev=new KeyboardEvent('keydown',{key:m,repeat:!!e.repeat,bubbles:true,cancelable:true});ev.__plei=1;document.dispatchEvent(ev)}},true);
   // rolagem com deslize curto feito quadro a quadro: a TV só mostra cada passo depois de desenhá-lo (sem caixas pretas)
   window.glide=function(el,y){var m=/translateY\((-?[\d.]+)px\)/.exec(el.style.transform||''),from=m?parseFloat(m[1]):0;
     if(el.__ga)cancelAnimationFrame(el.__ga);if(Math.abs(y-from)<2){el.style.transform='translateY('+y+'px)';return}
