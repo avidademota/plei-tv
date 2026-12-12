@@ -969,7 +969,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="brand"><svg class="bm" viewBox="0 0 2000 2000" aria-hidden="true"><g fill="currentColor"><rect x="186.67" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="625.12" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1063.58" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1502.03" y="155.11" width="311.3" height="1689.28" rx="155.65"/></g></svg>Plei</div>
   <h2>Quem vai assistir?</h2>
   <div class="profs" id="profs"></div>
-  <p class="who-hint">Plei TV 2.5.143</p>
+  <p class="who-hint">Plei TV 2.5.145</p>
 </section>
 <section class="layer" id="pin"></section>
 
@@ -1856,7 +1856,7 @@ if(!(window.PleiLive&&PleiLive.on)){CH[0].net='Rede Aurora';CH[0].rg='SP';CH[1].
  ['TV Horizonte RJ','TV Horizonte','RJ','Programa de Auditório'],['Horizonte Paraná','TV Horizonte','PR','Programa de Auditório'],['TV Horizonte Brasília','TV Horizonte','DF','Jornal Local']].forEach(([name,net,rg,now],k)=>{const b=CH.find(c=>c.name===net);CH.push({n:b.n*100+k+1,name,net,rg,h:b.h,cat:'Abertos',now,p:[.4,.62,.58,.25,.33,.8,.5,.12][k]})})}
 // canais gratuitos da Pluto TV: filtro próprio (no app real, tudo que tem "Pluto" no nome ou na categoria da lista)
 if(!(window.PleiLive&&PleiLive.on))['Pluto Cine Clássicos','Pluto Comédia','Pluto Crime','Pluto Anime','Pluto Novelas'].forEach((name,k)=>CH.push({n:900+k,name,h:hue(name),cat:'Pluto TV',now:['Maratona de Filmes','Comédia sem Parar','Investigação Criminal','Anime da Noite','Novela Clássica'][k],p:[.3,.55,.7,.2,.45][k]}));
-const PROF=(function(){try{var d=JSON.parse(localStorage.getItem('plei.tv.d.profiles')||'null'),v=d&&d.v;if(v&&v.length)return v.map(function(p){return {n:p.name||'Perfil',c:p.color||'#6A58F5',pin:'',apin:p.apin||'',img:p.photo||'',kids:!!p.kids,id:p.id}})}catch(e){}return [{n:'Rodrigo',c:'#6A58F5'},{n:'Ana',c:'#2ED3B7'},{n:'Infantil',c:'#E9A93A'}]})();
+const PROF=(function(){try{var d=JSON.parse(localStorage.getItem('plei.tv.d.profiles')||'null'),v=d&&d.v;if(v&&v.length)return v.map(function(p){return {n:p.name||'Perfil',c:p.color||'#6A58F5',pin:p.kids?'':(p.pin||''),apin:p.apin||'',img:p.photo||'',kids:!!p.kids,id:p.id}})}catch(e){}return [{n:'Rodrigo',c:'#6A58F5'},{n:'Ana',c:'#2ED3B7'},{n:'Infantil',c:'#E9A93A'}]})();
 const S={layer:'who',view:'home',prof:null,hero:T[1],seen:{s3:{like:true},m5:{like:false}},fav:new Set(['m1','m5','m9','m3','s2','s1','s9','s5']),ch:0,cat:'Todos',q:'',back:[],det:null,season:1};
 try{Object.defineProperty(window,'__curProf',{get:()=>S.prof,configurable:true})}catch(e){}
 // ---------- foco e navegação espacial ----------
