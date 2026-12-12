@@ -747,11 +747,13 @@ window.PleiSync={histItems:histItems,on:on,get:get,put:put,clear:clear,seen:seen
   function big(u){return String(u).replace(/\/t\/p\/(w\d+|original)\//,'/t/p/w780/')}
   function put(z){var u=z.bd?big(z.bd):'';if(!u)return;document.querySelectorAll('.cw[data-play="'+z.id+'"]').forEach(function(b){if([].some.call(b.querySelectorAll('.cwi'),function(i){return i.getAttribute('src')===u}))return;var n=document.createElement('img');n.className='cwi';n.alt='';n.decoding='async';n.onerror=function(){n.remove()};n.src=u;var g=b.querySelector('.cwg');if(g)b.insertBefore(n,g);else b.prepend(n)})}
   function next(){if(run||!Q.length)return;var z=Q.shift();if(!window.PleiVod||!PleiVod.detail){Q=[];return}run=1;
-    PleiVod.detail(z).then(function(d){if(d&&d.bd){z.bd=d.bd;put(z)}}).catch(function(){}).then(function(){run=0;setTimeout(next,150)})}
-  window.cwImg=function(z){if(!z||!z.real)return '';var h='';
-    if(z.img)h='<img class="cwi cwp" src="'+z.img+'" alt="" decoding="async" onerror="this.remove()">';
-    if(z.bd)h+='<img class="cwi" src="'+big(z.bd)+'" alt="" decoding="async" onerror="this.remove()">';
-    else if(!asked[z.id]){asked[z.id]=1;Q.push(z);setTimeout(next,600)}
+    PleiVod.detail(z).then(function(d){if(d&&d.bd){z.bd=d.bd;BDC[z.id]=big(d.bd);bdSave();put(z)}}).catch(function(){}).then(function(){run=0;setTimeout(next,150)})}
+  // a cena de cada título fica guardada na TV: na próxima abertura ela já vem certa, sem mostrar a capa e trocar depois
+  var BDC={};try{BDC=JSON.parse(localStorage.getItem('plei.tv.cwbd')||'{}')}catch(e){}var bdT=0;
+  function bdSave(){clearTimeout(bdT);bdT=setTimeout(function(){try{var k=Object.keys(BDC);if(k.length>200)k.slice(0,k.length-200).forEach(function(x){delete BDC[x]});localStorage.setItem('plei.tv.cwbd',JSON.stringify(BDC))}catch(e){}},2000)}
+  window.cwImg=function(z){if(!z||!z.real)return '';var h='',u=z.bd?big(z.bd):BDC[z.id]||'';
+    if(u){if(!BDC[z.id]){BDC[z.id]=u;bdSave()}h='<img class="cwi" src="'+u+'" alt="" decoding="async"'+(z.img?' onerror="this.onerror=null;this.className=\'cwi cwp\';this.src=\''+z.img+'\'"':' onerror="this.remove()"')+'>'}
+    else{if(z.img)h='<img class="cwi cwp" src="'+z.img+'" alt="" decoding="async" onerror="this.remove()">';if(!asked[z.id]){asked[z.id]=1;Q.push(z);setTimeout(next,600)}}
     return h+'<span class="cwg"></span>'};
   // ---------- canais: logo ----------
   window.chLg=function(c,txt){return c&&c.img?'<span class="lg lgi"><img src="'+c.img+'" alt="" decoding="async" onerror="this.parentNode.classList.remove(\'lgi\');this.parentNode.textContent=\''+String(txt).replace(/[^\wÀ-ú ]/g,'')+'\'"></span>':'<span class="lg">'+txt+'</span>'};
@@ -839,7 +841,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="brand"><svg class="bm" viewBox="0 0 2000 2000" aria-hidden="true"><g fill="currentColor"><rect x="186.67" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="625.12" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1063.58" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1502.03" y="155.11" width="311.3" height="1689.28" rx="155.65"/></g></svg>Plei</div>
   <h2>Quem vai assistir?</h2>
   <div class="profs" id="profs"></div>
-  <p class="who-hint">Plei TV 2.5.90</p>
+  <p class="who-hint">Plei TV 2.5.92</p>
 </section>
 <section class="layer" id="pin"></section>
 
