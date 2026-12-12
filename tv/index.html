@@ -845,7 +845,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="brand"><svg class="bm" viewBox="0 0 2000 2000" aria-hidden="true"><g fill="currentColor"><rect x="186.67" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="625.12" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1063.58" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1502.03" y="155.11" width="311.3" height="1689.28" rx="155.65"/></g></svg>Plei</div>
   <h2>Quem vai assistir?</h2>
   <div class="profs" id="profs"></div>
-  <p class="who-hint">Plei TV 2.5.95</p>
+  <p class="who-hint">Plei TV 2.5.98</p>
 </section>
 <section class="layer" id="pin"></section>
 
@@ -1706,7 +1706,7 @@ const S={layer:'who',view:'home',prof:null,hero:T[1],seen:{s3:{like:true},m5:{li
 // ---------- foco e navegação espacial ----------
 let F=null;
 function focusables(){const L=$('#'+S.layer);return [...L.querySelectorAll('[data-f]')].filter(e=>e.offsetParent!==null&&!e.closest('.view:not(.on)')&&!e.closest('.pcfg:not(.on)'))}
-function setF(e){if(!e)return;if(F)F.classList.remove('f');F=e;e.classList.add('f');{const dt=e.closest&&e.closest('#det');if(dt){const d2=dt.querySelector('.dsub2');if(d2)dt.style.setProperty('--d2',(d2.offsetHeight+70)+'px');dt.classList.toggle('dlow',!!e.closest('.dsub2'))}}if(e.closest('#chl'))S.__c2=e;
+function setF(e){if(!e)return;if(F)F.classList.remove('f');F=e;e.classList.add('f');detPre(e);{const dt=e.closest&&e.closest('#det');if(dt){const d2=dt.querySelector('.dsub2');if(d2)dt.style.setProperty('--d2',(d2.offsetHeight+70)+'px');dt.classList.toggle('dlow',!!e.closest('.dsub2'))}}if(e.closest('#chl'))S.__c2=e;
   const rail=$('#rail');if(rail)rail.classList.toggle('open',S.layer==='app'&&!!e.closest('.rail'));if(window.__railLg)__railLg(S.layer==='app'&&!!e.closest('.rail'));
   {const g=e.closest('#gl');if(g){const t=e.offsetTop-g.offsetTop;if(t<g.scrollTop+40)g.scrollTop=Math.max(0,t-60);else if(t+e.offsetHeight>g.scrollTop+g.clientHeight-10)g.scrollTop=t+e.offsetHeight-g.clientHeight+20}}
   {const q=e.closest('.sdsc');if(q){const it=[...q.children],k=it.indexOf(e),L=x=>x.offsetLeft-it[0].offsetLeft;let st=it.findIndex(x=>L(x)>=q.scrollLeft-1);if(k<st)st=k;while(st<k&&L(e)+e.offsetWidth-L(it[st])>q.clientWidth-16)st++;q.scrollLeft=L(it[st])}}
@@ -1724,7 +1724,14 @@ function setF(e){if(!e)return;if(F)F.classList.remove('f');F=e;e.classList.add('
     {const fr=inn.querySelector('.row');if(fr&&fr.contains(e)&&!inn.querySelector('.hero'))y=0}
     y=Math.min(0,y);inn.dataset.y=y;(window.glide?glide(inn,y):inn.style.transform=`translateY(${y}px)`)}
   }
-function move(dir){if(F&&!F.closest('.rail'))S.__lastNR=F;if(dir==='right'&&F&&F.closest('.rail')&&S.layer==='app'){const z=S.__lastNR&&document.body.contains(S.__lastNR)&&S.__lastNR.closest('.view.on')?S.__lastNR:$('.view.on [data-f]');if(z){setF(z);return}}if(window.PleiLive&&PleiLive.on)chEnsure(dir);const L=focusables();if(!F||!L.includes(F)){setF(L[0]);return}
+// ficha do título em linhas: se a seta para cima/baixo não achar nada logo acima/abaixo (ex.: do 4K, que fica à direita),
+// vai para a linha selecionável seguinte, no item mais próximo na horizontal
+function move(dir){if(F&&!F.closest('.rail'))S.__lastNR=F;if(dir==='right'&&F&&F.closest('.rail')&&S.layer==='app'){const z=S.__lastNR&&document.body.contains(S.__lastNR)&&S.__lastNR.closest('.view.on')?S.__lastNR:$('.view.on [data-f]');if(z){setF(z);return}}if(window.PleiLive&&PleiLive.on)chEnsure(dir);const b=F;move0(dir);if(F===b&&b&&S.layer==='det'&&(dir==='up'||dir==='down'))detRow(dir)}
+function detRow(dir){const r0=F.getBoundingClientRect(),cy=r0.top+r0.height/2,cx=r0.left+r0.width/2;
+  const L=[...document.querySelectorAll('#det [data-f]')].filter(e=>e!==F&&e.offsetParent!==null).map(e=>{const r=e.getBoundingClientRect();return {e,y:r.top+r.height/2,x:r.left+r.width/2,h:r.height}}).filter(o=>o.h>0&&(dir==='down'?o.y>cy+12:o.y<cy-12));
+  if(!L.length)return;const ny=dir==='down'?Math.min(...L.map(o=>o.y)):Math.max(...L.map(o=>o.y)),row=L.filter(o=>Math.abs(o.y-ny)<36);
+  row.sort((a,b)=>Math.abs(a.x-cx)-Math.abs(b.x-cx));setF(row[0].e)}
+function move0(dir){const L=focusables();if(!F||!L.includes(F)){setF(L[0]);return}
   if(S.layer==='app'&&S.view==='live'&&!S.sport&&F.closest('#chl')){if(dir==='right'&&F.classList.contains('rgh')&&!F.classList.contains('open')){rgToggle(F.dataset.net,true);return}if(dir==='left'&&F.classList.contains('rgi')){rgToggle(F.dataset.net,false);return}}
   if((dir==='up'||dir==='down')&&S.layer==='app'&&S.view==='live'){const lst=F.closest('#chl,#gl');if(lst){const its=[...lst.querySelectorAll('[data-f]')].filter(x=>L.includes(x)),ix=its.indexOf(F);if(dir==='down'&&ix>=0&&ix<its.length-1){setF(its[ix+1]);return}if(dir==='up'&&ix>0){setF(its[ix-1]);return}}}
   // TV ao vivo em 3 colunas (menu · lista · prévia): da coluna da direita, a esquerda volta para a lista antes do menu
@@ -2090,7 +2097,7 @@ function seenCls(id){const r=S.seen[id];return !r?'':r.like===true?'on lk':r.lik
 // detalhes de um título real: dados do TMDB/OMDb e episódios da lista chegam depois e a tela é redesenhada
 function detLoad(x){if(!x.real||x.__det||!window.PleiVod||!PleiVod.detail)return;x.__det=1;
   Promise.all([PleiVod.detail(x),x.k==='series'?PleiVod.episodes(x):null]).then(([d,e])=>{if(d){['syn','bd','g','ci','d','cast','rates','tp'].forEach(k=>{if(d[k]!=null&&d[k]!=='')x[k]=d[k]});if(x.tp&&/[^\u0000-\u024F\s\d\p{P}]/u.test(x.t))x.t=x.tp}if(e){x.seas=e.seas;x.eps=e.eps;if(e.seas.length&&!e.seas.includes(S.season))S.season=e.seas[0]}
-    x.__ok=1;if(S.layer==='det'&&S.det===x){const k=F&&F.dataset?Object.keys(F.dataset).find(z=>z!=='f'):null,v=k?F.dataset[k]:null;drawDet();if(k){const n=$(`#det [data-${k.replace(/[A-Z]/g,m=>'-'+m.toLowerCase())}="${v}"]`);if(n)setF(n)}}})}
+    x.__ok=1;if(x.bd){const im=new Image();im.decoding='async';im.src=x.bd}if(S.layer==='det'&&S.det===x){const k=F&&F.dataset?Object.keys(F.dataset).find(z=>z!=='f'):null,v=k?F.dataset[k]:null;drawDet();if(k){const n=$(`#det [data-${k.replace(/[A-Z]/g,m=>'-'+m.toLowerCase())}="${v}"]`);if(n)setF(n)}}})}
 const DCAST=[['Ana Ribeiro','Direção',1],['Marcos Tavares','Rui'],['Lúcia Prado','Helena'],['Rafael Monteiro','Teo'],['Beatriz Lemos','Clara'],['Caio Nogueira','Otávio']].map(([n,r,d])=>({n,r,dir:d}));
 // visto por episódio/temporada/série: chave do episódio (real: id da lista; protótipo: d<temporada>-<n>)
 function epSeen(x,se,ep){if(x.real&&window.PleiSync&&PleiSync.epDone(ep))return true;const r=S.seen[x.id];if(!r||typeof r!=='object')return false;return !!(r.all||(r.seas||[]).includes(se)||(r.eps||[]).includes(x.real?String(ep.id):`d${se}-${ep.n}`))}
@@ -2124,7 +2131,12 @@ function savePos(){const inn=F&&F.closest&&F.closest('.view.on .inner');if(!inn)
 function retPos(){const p=S.backPos;S.backPos=null;if(!p||p.view!==S.view||p.row<0)return false;const inn=$('.view.on .inner');if(!inn)return false;const r=[...inn.querySelectorAll('.row')][p.row];if(!r)return false;
   const its=[...r.querySelectorAll('[data-f]')],el=(p.id&&its.find(z=>z.dataset.open===p.id||z.dataset.play===p.id))||its[Math.min(p.i,its.length-1)];if(!el)return false;
   const st=el.closest('.strip');inn.style.transition='none';setF(el);inn.dataset.y=p.y;inn.style.transform=`translateY(${p.y}px)`;if(st)st.scrollLeft=p.sl;void inn.offsetWidth;inn.style.transition='';return true}
-function openDet(id){S.det=byId(id);S.season=1;S.seenMenu=false;S.backF=F;if(S.layer==='app')savePos();layer('det');drawDet()}
+// ficha: os dados do título começam a ser buscados quando a capa fica selecionada (~0,6 s), então ao abrir ela já vem completa
+let preT=0;function detPre(e){clearTimeout(preT);const id=e&&e.dataset&&e.dataset.open;if(!id||S.layer!=='app')return;preT=setTimeout(()=>{const x=byId(id);if(x&&x.real&&!x.__det)detLoad(x)},600)}
+function openDet(id){const x=byId(id);S.det=x;S.season=1;S.seenMenu=false;S.backF=F;if(S.layer==='app')savePos();
+  // dados ainda chegando: espera um pouco com a tela limpa e desenha uma vez só (se demorar, mostra o básico e completa depois)
+  if(x&&x.real&&!x.__ok&&window.PleiVod){detLoad(x);$('#det').innerHTML='';layer('det');setTimeout(()=>{if(S.det===x&&S.layer==='det'&&!$('#det .dw'))drawDet()},500);return}
+  layer('det');drawDet()}
 // player
 let hideT;
 function openPl(o){if(o&&o.live!==undefined&&window.PleiLive&&PleiLive.on)setTimeout(()=>PleiLive.saveProf(S,PROF,o.live),0);S.pl=o;S.backL=S.layer;if(S.layer==='app')savePos();layer('pl');drawPl()}
