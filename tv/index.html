@@ -969,7 +969,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="brand"><svg class="bm" viewBox="0 0 2000 2000" aria-hidden="true"><g fill="currentColor"><rect x="186.67" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="625.12" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1063.58" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1502.03" y="155.11" width="311.3" height="1689.28" rx="155.65"/></g></svg>Plei</div>
   <h2>Quem vai assistir?</h2>
   <div class="profs" id="profs"></div>
-  <p class="who-hint">Plei TV 2.5.141</p>
+  <p class="who-hint">Plei TV 2.5.143</p>
 </section>
 <section class="layer" id="pin"></section>
 
@@ -1912,8 +1912,8 @@ function layer(n){if(n!=='pl'&&window.PleiLive)PleiLive.stop();$$('.layer').forE
 function drawWho(){if(kidOn()&&!S.kidLeave&&((S.prof&&S.prof.apin)||PleiKid.parents().some(p=>p.apin))){parentPin(()=>{S.kidLeave=1;S.prof=null;try{drawWho()}finally{S.kidLeave=0}});const h=$('#pin h2');if(h)h.textContent+=' para trocar de perfil';return}$('#profs').innerHTML=PROF.map((p,i)=>`<button class="pc" data-f data-prof="${i}" style="--c:${p.c}" aria-label="${esc(p.n)}${p.pin?', protegido por PIN':''}"><span class="avw"><span class="av"${p.img?` style="background:center/cover no-repeat url('${p.img}')"`:''}>${p.img?'':esc(p.n[0])}</span>${p.pin?`<span class="lk">${ic('lock',26)}</span>`:''}</span>${esc(p.n)}</button>`).join('')+`<button class="pc" data-f data-go="pair" style="--c:#2b2b36"><span class="av add">${ic('link',80)}</span>Ligar à casa</button>`;layer('who');setF($('#profs .pc'))}
 let pinS='',pinP=null;
 // senha de um responsável: liberar título, sair do perfil infantil
-function parentPin(then){const ki=S.prof?PROF.findIndex(p=>p.id===S.prof.id):-1,ps=PleiKid.parents().filter(p=>p.apin),i=ki>=0&&PROF[ki].apin?ki:ps.length?PROF.findIndex(p=>p.id===ps[0].id):-1;if(i<0){toast('Cadastre a senha de aprovação no perfil infantil (no celular)');return}
-  S.pinThen=then;S.pinBack=S.layer;drawPin(i);$('#pin h2').textContent=i===ki?'Senha de aprovação':`Senha de aprovação de ${PROF[i].n}`}
+function parentPin(then){const ki=S.prof?PROF.findIndex(p=>p.id===S.prof.id):-1,ps=PleiKid.parents().filter(p=>p.apin),i=ki>=0&&PROF[ki].apin?ki:ps.length?PROF.findIndex(p=>p.id===ps[0].id):-1;if(i<0){toast('Cadastre a senha do responsável no perfil infantil (no celular)');return}
+  S.pinThen=then;S.pinBack=S.layer;drawPin(i);$('#pin h2').textContent=i===ki?'Senha do responsável':`Senha do responsável de ${PROF[i].n}`}
 function drawPin(i){pinP=i;pinS='';S.pinThen=S.pinThen||null;const p=PROF[i];$('#pin').innerHTML=`<div class="av" style="--c:${p.c}">${esc(p.n[0])}</div><h2>Digite o PIN de ${esc(p.n)}</h2><p>Use as setas e o OK, ou os números do 123</p><div class="dots" id="pdots">${'<i></i>'.repeat(4)}</div>
   <div class="pinpad">${[1,2,3,4,5,6,7,8,9,'x',0,'<'].map(k=>`<button class="pk" data-f data-pin="${k}" aria-label="${k==='<'?'Apagar':k==='x'?'Voltar aos perfis':k}">${k==='<'?ic('bksp',34):k==='x'?ic('x',30):k}</button>`).join('')}</div>`;layer('pin');setF($('#pin [data-pin="5"]'))}
 function pinKey(k){if(k==='x'){if(S.pinThen){S.pinThen=null;layer(S.pinBack||'app');if(S.pinBack==='det')drawDet();return}drawWho();setF($(`#profs [data-prof="${pinP}"]`));return}if(k==='<')pinS=pinS.slice(0,-1);else if(pinS.length<4)pinS+=k;
