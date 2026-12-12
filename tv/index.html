@@ -51,7 +51,7 @@ var RG_AFF=[ /* afiliadas com nome próprio: [nome, emissora, estado] */
   ['tv barriga verde','Band','SC'],['tv arapuan','Band','PB'],['tv sucesso','Band','GO'],['tv guanandi','Band','MS'],['rba','Band','PA'],['tv meridional','Band','RO'],['tv taroba','Band','PR'],
   ['tv pampa','RedeTV','RS'],['tv o dia','RedeTV','PI']
 ].map(function(x){return [new RegExp('^'+x[0].replace(/ /g,' ?')+'\\b'),x[1],x[2],x[0]]});
-function rgInfo(name){var z=String(name||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();if(!z)return null;
+function rgInfo(name){var fm=famInfo(name);if(fm)return fm;var z=String(name||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();if(!z)return null;
   var net=null,rest='',sub='',uf='',i;
   for(i=0;i<RG_NETS.length;i++){var m=z.match(RG_NETS[i][1]);if(m){net=RG_NETS[i][0];rest=z.slice(m[0].length).trim();break}}
   if(!net){for(i=0;i<RG_AFF.length;i++){var a=z.match(RG_AFF[i][0]);if(a){net=RG_AFF[i][1];uf=RG_AFF[i][2];sub=RG_AFF[i][3].replace(/\b\w/g,function(c){return c.toUpperCase()}).replace(/\b(Tv|Rpc|Nsc|Rbs|Eptv|Ric|Ndtv|Tvm|Vtv|Scc|Rba|Sic|Ms|Es|Pe|Ac|Ma)\b/g,function(w){return w==='Tv'?'TV':w.toUpperCase()});rest=z.slice(a[0].length).trim();break}}}
@@ -61,6 +61,26 @@ function rgInfo(name){var z=String(name||'').normalize('NFD').replace(/[̀-ͯ]/g
   var city=rest.replace(RG_CODES,' ').replace(/\b(hd|fhd|sd|tv|canal)\b/g,' ').replace(/\s+/g,' ').trim();
   if(city&&!(new RegExp('^('+['sao paulo','rio de janeiro','rio','minas gerais','minas','bahia','pernambuco','brasilia','nordeste','parana','rio grande do sul','santa catarina','ceara','goias'].join('|')+')$')).test(city))sub=(sub?sub+' ':'')+city.replace(/\b\w/g,function(c){return c.toUpperCase()});
   return {net:net,rg:uf||'BR',sub:sub}}
+/* famílias de canais (Esportes): Amazon Prime 01/02, ESPN 2, Premiere 3... viram uma entrada só, como as regionais.
+   n = opções "Canal 1, Canal 2"; nm = opções com o nome do canal (ESPN, ESPN 2) */
+var FAM=[[/^amazon( prime)?\b/,'Amazon Prime','n'],[/^(canal )?goat\b/,'GOAT','n'],[/^caz[eé]( ?tv)?\b/,'CazéTV','n'],[/^champions( league)?\b/,'Champions League','n'],
+  [/^dazn\b/,'DAZN','n'],[/^disney ?(\+|plus)/,'Disney+','n'],[/^espn\b/,'ESPN','nm'],[/^nba( pass)?( live)?\b/,'NBA','n'],[/^n ?sportes?\b/,'NSportes','n'],
+  [/^premiere\b/,'Premiere','nm'],[/^sportv\b/,'SporTV','nm'],[/^sportynet\b/,'SportyNET','n'],[/^tnt sports\b/,'TNT Sports','n'],[/^ufc( fight pass)?\b/,'UFC Fight Pass','n']];
+function famInfo(name){var r=String(name||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[()\-_.,&:]/g,' ').replace(/\s+/g,' ').trim();
+  for(var i=0;i<FAM.length;i++){var m=r.match(FAM[i][0]);if(!m)continue;var rest=r.slice(m[0].length).trim(),d=rest.match(/\d+/),num=d?parseInt(d[0],10):0;
+    var lab=FAM[i][2]==='nm'?FAM[i][1]+(rest?' '+rest.replace(/\b\w/g,function(c){return c.toUpperCase()}):''):(num?'Canal '+num:'Principal');
+    return {net:FAM[i][1],rg:lab,sub:'',fam:FAM[i][2],num:num,fv:m[0]+'|'+rest.replace(/\d+/g,'').trim(),ord:num}}
+  return null}
+/* numeração final de uma família (recebe todos os membros): repete número → Canal 1..N em sequência */
+function famFix(L){if(!L||!L.length||!L[0].fam)return;var nm=L[0].fam==='nm';
+  L.sort(function(a,b){return (a.num?1:0)-(b.num?1:0)||(nm?a.num-b.num:String(a.fv).localeCompare(String(b.fv))||a.num-b.num)||String(a.rg).localeCompare(String(b.rg))});
+  if(!nm){var seen={},dup=false,one=false;L.forEach(function(x){if(x.num){if(seen[x.num])dup=true;seen[x.num]=1;if(x.num===1)one=true}});
+    var un=L.filter(function(x){return !x.num}).length;
+    L.forEach(function(x,i){x.rg=dup||un>1?'Canal '+(i+1):x.num?'Canal '+x.num:(one?'Principal':'Canal 1')})}
+  L.forEach(function(x,i){x.ord=i})}
+/* "Time A x Time B - 16:45": não é canal, é atalho de jogo; só o modo futebol usa */
+function isGameCh(n){return /\s(x|vs\.?)\s/i.test(String(n||''))&&/\b\d{1,2}[:h]\d{2}\b/.test(String(n||''))}
+
 </script>
 <style id="avp-css">html.avph,html.avph body,html.avph #stage,html.avph #app,html.avph #v-home,html.avph #v-home .scrollv,html.avph #homeIn,html.avph .hcar,html.avph .htrack,html.avph .hc.has-v{background:transparent!important}html.avph .hc.has-v::before{display:none}html.avp,html.avp body,html.avp #stage,html.avp #pl,html.avp #pl .vid,html.avp .layer#pl{background:transparent!important}#pl .vid object,#pl .vid video.real,.hc .hcv,.hc .hcv object,.hc .hcv video.real{position:absolute;inset:0;width:100%;height:100%}</style>
 <script>/* Plei TV: canais ao vivo de verdade (lista do celular) e player da Samsung (AVPlay) */
@@ -70,7 +90,7 @@ const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(
 const PCATS=[{id:'abertos',n:'Abertos'},{id:'noticias',n:'Notícias'},{id:'esportes',n:'Esportes'},{id:'filmes',n:'Filmes e séries'},{id:'infantil',n:'Infantil'},{id:'docs',n:'Documentários'},{id:'musica',n:'Música'},{id:'h24',n:'24h'},{id:'realitys',n:'Realitys'},{id:'religiosos',n:'Religiosos'},{id:'pluto',n:'Pluto TV'},{id:'outros',n:'Outros'}];
 
 const PC_RX=[
-  ['h24',/\b24 ?(h|hs|hrs|horas)\b|24\/7/i],
+  ['h24',/\b24 ?(h|hs|hrs|horas)\b|24\/7|stand.?up/i],
   ['realitys',/a fazenda|\bbbb\b|big brother|reality|power couple|ilha record|casa do patr[aã]o|estrela da casa|de f[eé]rias com o ex|no limite|the voice|masterchef|lov(e)? island|casamento [àa]s cegas|ppv.*(fazenda|bbb)/i],
   ['religiosos',/religi|gospel|evang[eé]l|cat[oó]lic|igreja|aparecida|can[cç][aã]o nova|rede vida|s[eé]culo 21|\brit\b|rede internacional de tv|novo tempo|evangelizar|rede super|boas novas|pai eterno|tv universal|iurd|igreja mundial|rede mundial|tv nazar[eé]|imaculada|shalom|rede g[eê]nesis|tv g[eê]nesis|plenitude|ewtn|\btbn\b|daystar|god ?tv|hope channel|b[ií]blia|b[ií]blic|\bf[eé] ?tv\b|adventist|rede aleluia|tv mundial|crist[aã]|missionar|ora[cç][aã]o/i],
   ['infantil',/infantil|kids|crian|desenho|cartoon|nick|gloob|baby|disney ?(junior|jr|channel)|discovery k|zoomoo|tooncast|boomerang|play ?kids/i],
@@ -98,7 +118,7 @@ function dv(k){var d=ld('plei.tv.d.'+k);return d&&d.v!==undefined?d.v:null}
 var acc=dv('acc'),house=ld('plei.tv.house'),cache=ld('plei.tv.live');
 if(cache&&acc&&(cache.host!==acc.host||cache.user!==acc.user))cache=null;
 // regionais: marca emissora e estado de cada canal aberto (Globo SP, EPTV, SBT RS...) para a lista agrupar
-function rgAnn(rows){if(!window.rgInfo)return;rows.forEach(function(r){var x=rgInfo(r.name);if(x){r.net=x.net;r.rg=x.rg;r.sub=x.sub;r.cat='Abertos'}else{delete r.net;delete r.rg;delete r.sub}})}
+function rgAnn(rows){if(!window.rgInfo)return;rows.forEach(function(r){var x=rgInfo(r.name);if(x){r.net=x.net;r.rg=x.rg;r.sub=x.sub;if(x.fam){r.fam=x.fam;r.num=x.num;r.fv=x.fv}else{delete r.fam;r.cat='Abertos'}}else{delete r.net;delete r.rg;delete r.sub;delete r.fam}})}
 if(cache&&cache.rows)rgAnn(cache.rows);
 // estabilidade de cada canal: travadas e sessões boas (2 min sem cair) guardadas na TV; o futebol ordena as opções por isso
 var STB=(function(){try{return JSON.parse(localStorage.getItem('plei.tv.stab')||'{}')}catch(e){return {}}})(),stbT=0;
@@ -107,9 +127,9 @@ function stbHit(i,bad){var k=stbKey(i);if(!k)return;var o=STB[k]||(STB[k]=[0,0])
 window.PleiStab=function(i){var P=window.__P,c=P&&P.CH[i];if(!c)return 0;var o=STB[stbKey(i)]||[0,0],q=c.vers&&c.vers.some(function(v){return /^(FHD|HD)/.test(v.q)})?.05:0;return (o[0]+1)/(o[0]+3*o[1]+2)+q};
 var hue=function(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%360;return h};
 function build(cats,streams){var cn={};cats.forEach(function(x){cn[String(x.category_id)]=x.category_name||''});var m=new Map();
-  streams.forEach(function(x){var n0=x.name||'',n=SUPN(n0);var base=n.replace(QRX,' ').replace(/\s+/g,' ').trim()||n,pc=pcatOf(n,cn[String(x.category_id)]||''),k=pc+'|'+gKey(base);
+  streams.forEach(function(x){var n0=x.name||'',n=SUPN(n0),dual=/\bdual( ?a[uú]dio)?\b/i.test(n);var base=n.replace(/\bdual( ?a[uú]dio)?\b/ig,' ').replace(QRX,' ').replace(/\s+/g,' ').trim()||n,pc=pcatOf(n,cn[String(x.category_id)]||''),k=pc+'|'+gKey(base);
     var q=((n.match(/\b(fhd|full ?hd|uhd|4k|hd|sd|h\.?265|hevc)\b/i)||[])[1]||'').toUpperCase().replace(/FULL ?HD/,'FHD').replace(/H\.?265|HEVC/,'H265');
-    var alt=/\balt(ernativo)?\b|backup|op[cç][aã]o\s*\d/i.test(n);if(alt)q=(q||'Padrão')+'²';
+    var alt=/\balt(ernativo)?\b|backup|op[cç][aã]o\s*\d/i.test(n);if(alt)q=(q||'Padrão')+'²';if(dual)q=(q?q+' · ':'')+'Áudio duplo';
     var g=m.get(k);if(!g){g={k:k,base:base,c:pc,vers:[]};m.set(k,g)}g.vers.push({q:q||'Padrão',id:x.stream_id,num:Number(x.num)||0,img:x.stream_icon||'',alt:alt,o:n0})});
   var rows=[];m.forEach(function(g){var r=function(x){var i=QORD.indexOf(qBase(x));return i<0?9:i};
     g.vers.sort(function(a,b){return r(a.q)-r(b.q)||(a.alt-b.alt)||String(a.q).localeCompare(String(b.q))});var seen={};g.vers.forEach(function(v){seen[v.q]=(seen[v.q]||0)+1;if(seen[v.q]>1)v.q+=' '+seen[v.q]});
@@ -936,7 +956,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="brand"><svg class="bm" viewBox="0 0 2000 2000" aria-hidden="true"><g fill="currentColor"><rect x="186.67" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="625.12" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1063.58" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1502.03" y="155.11" width="311.3" height="1689.28" rx="155.65"/></g></svg>Plei</div>
   <h2>Quem vai assistir?</h2>
   <div class="profs" id="profs"></div>
-  <p class="who-hint">Plei TV 2.5.120</p>
+  <p class="who-hint">Plei TV 2.5.123</p>
 </section>
 <section class="layer" id="pin"></section>
 
@@ -1287,7 +1307,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .rgl{display:flex;flex-direction:column;gap:8px;margin:4px 0 10px 58px;padding-left:16px;border-left:2px solid rgb(255 255 255 / .1)}
 .ch.rgi{grid-template-columns:64px 1fr;padding:10px 16px}.ch.rgi b{font-size:23px}.ch.rgi small{font-size:18px}
 .ch .rgc{width:64px;height:48px;border-radius:12px;display:grid;place-items:center;font-size:19px;font-weight:800;background:rgb(255 255 255 / .08)}.ch.f .rgc{background:rgb(0 0 0 / .08)}
-.ch.rgi.on .rgc{background:hsl(var(--h) 50% 45%);color:#fff}
+.ch.rgi.rgf{grid-template-columns:1fr;padding-left:28px}.ch.rgi.on .rgc{background:hsl(var(--h) 50% 45%);color:#fff}
 .ch .rgd{margin-left:10px;font-size:16px;font-style:normal;font-weight:700;color:var(--mu)}
 .ch .lg{width:72px;height:72px;border-radius:18px;display:grid;place-items:center;font-size:24px;font-weight:800;background:hsl(var(--h) 50% 45%)}
 .ch b{display:block;font-size:26px}
@@ -2060,14 +2080,14 @@ function drawHome(){if(window.PleiLive&&PleiLive.on){PleiLive.applyProf(S,PROF);
 S.rg=(()=>{try{return JSON.parse(localStorage.getItem('plei.tv.rg')||'{}')}catch(e){return {}}})();S.rgOpen=null;
 // índice das emissoras (montado uma vez por lista): emissora → praças, em ordem SP, BR, depois por estado
 let RGX=null;const rgIdx=()=>{if(RGX&&RGX.n===CH.length)return RGX;const m=new Map(),first=new Map();CH.forEach(c=>{if(!c.net)return;if(!m.has(c.net)){m.set(c.net,[]);first.set(c.net,c)}m.get(c.net).push(c)});
-  const o=c=>c.rg==='SP'&&!c.sub?0:c.rg==='SP'?1:c.rg==='BR'?2:3;m.forEach(L=>L.sort((a,b)=>o(a)-o(b)||a.rg.localeCompare(b.rg)||String(a.sub||'').localeCompare(String(b.sub||''))));return RGX={n:CH.length,m,first}};
+  const o=c=>c.rg==='SP'&&!c.sub?0:c.rg==='SP'?1:c.rg==='BR'?2:3;m.forEach(L=>L[0].fam&&window.famFix?famFix(L):L.sort((a,b)=>o(a)-o(b)||a.rg.localeCompare(b.rg)||String(a.sub||'').localeCompare(String(b.sub||''))));return RGX={n:CH.length,m,first}};
 const rgKey=c=>c.rg+'|'+(c.sub||''),rgAll=net=>rgIdx().m.get(net)||[],
   rgRep=net=>{const L=rgAll(net),k=S.rg[net];return (k&&L.find(c=>rgKey(c)===k||c.rg===k))||L[0]},
   rgLab=(c,L)=>c.rg+(c.sub&&L.some(x=>x!==c&&x.rg===c.rg)?` · ${c.sub}`:'');
 // uma linha por emissora, no lugar onde a primeira praça dela aparece na lista
 const rgFold=l=>{if(kidOn())l=l.filter(c=>c.cat==='Infantil');const seen=new Set();return l.filter(c=>{if(!c.net||rgAll(c.net).length<2)return true;if(seen.has(c.net))return false;seen.add(c.net);return true}).map(c=>c.net&&rgAll(c.net).length>1?rgRep(c.net):c)};
 function rgSet(net,c){S.rg[net]=rgKey(c);try{localStorage.setItem('plei.tv.rg',JSON.stringify(S.rg))}catch(e){}}
-function chList(){return S.sport?CH.filter(c=>c.cat==='Esportes'||/x |League|Liga|NBA|Libertadores/.test(c.now)).filter(c=>!S.liga||c.now.includes(S.liga)):rgFold(window.PleiLive&&PleiLive.on&&S.cat==='Todos'?PleiLive.order(CH,S):CH.filter(c=>S.cat==='Todos'||c.cat===S.cat))}
+function chList(){return S.sport?CH.filter(c=>c.cat==='Esportes'||/x |League|Liga|NBA|Libertadores/.test(c.now)).filter(c=>!S.liga||c.now.includes(S.liga)):rgFold((window.PleiLive&&PleiLive.on&&S.cat==='Todos'?PleiLive.order(CH,S):CH.filter(c=>S.cat==='Todos'||c.cat===S.cat)).filter(c=>!(window.isGameCh&&isGameCh(c.name))))}
 const LCATS=(window.PleiLive&&PleiLive.cats())||['Abertos','Esportes','Notícias','Filmes','Infantil'],LIGAS=["Brasileirão", "Copa do Brasil", "Supercopa do Brasil", "Paulistão", "Libertadores", "Sul-Americana", "Recopa Sul-Americana", "Champions League", "Europa League", "Conference League", "Mundial de Clubes", "Premier League", "La Liga", "Serie A", "Bundesliga", "Ligue 1", "Liga Portugal", "Eredivisie"];
 S.catPin=S.catPin||[];S.catEdit=false;S.sport=false;S.liga='';
 // ---------- modo futebol: jogos ao vivo e próximos no lugar dos canais; campeonatos no lugar da programação ----------
@@ -2158,8 +2178,8 @@ function chEnsure(dir){if(!F||!F.closest('#chl')||!S.__vw||F.dataset.pos==null)r
   if((dir==='down'&&pos>=e-6&&e<n)||(dir==='up'&&pos<=s+5&&s>0)){const st=$('#chl').scrollTop;chRender(S.__tpl,pos);$('#chl').scrollTop=st;const nf=$(`#chl [data-pos="${pos}"]`);if(nf){F=nf;F.classList.add('f')}}}
 // emissora com regionais: uma linha só (com a região escolhida); seta para a direita abre as regiões logo abaixo
 function rgRow(c,i){const L=rgAll(c.net),op=S.rgOpen===c.net;
-  return `<button class="ch rgh ${op?'open':''} ${S.ch===i?'cur':''}" data-f data-chi="${i}" data-live="${i}" data-net="${esc(c.net)}" style="--h:${c.h}"><span class="n">${c.n}</span>${window.chLg?chLg(c,esc(c.net.split(' ').map(w=>w[0]).join('').slice(0,2))):`<span class="lg">${esc(c.net.split(' ').map(w=>w[0]).join('').slice(0,2))}</span>`}<span><b>${esc(c.net)}<em class="rgt">${esc(rgLab(c,L))}</em></b><small>${op?'Escolha a região':`${L.length} regiões · ${esc(c.now)}`}</small><span class="pb"><i style="width:${c.p*100}%"></i></span></span></button>`
-   +(op?`<div class="rgl">${L.map(x=>{const j=CH.indexOf(x);return `<button class="ch rgi ${x===c?'on':''} ${S.ch===j?'cur':''}" data-f data-chi="${j}" data-live="${j}" data-net="${esc(c.net)}" data-rgi="${esc(rgKey(x))}" style="--h:${x.h}"><span class="rgc">${x.rg}</span><span><b>${esc([x.sub&&L.some(y=>y!==x&&y.rg===x.rg)?x.sub:'',x.now||'Ao vivo'].filter(Boolean).join(' · '))}${x===c?'<em class="rgd">padrão</em>':''}</b></span></button>`}).join('')}</div>`:'')}
+  return `<button class="ch rgh ${op?'open':''} ${S.ch===i?'cur':''}" data-f data-chi="${i}" data-live="${i}" data-net="${esc(c.net)}" style="--h:${c.h}"><span class="n">${c.n}</span>${window.chLg?chLg(c,esc(c.net.split(' ').map(w=>w[0]).join('').slice(0,2))):`<span class="lg">${esc(c.net.split(' ').map(w=>w[0]).join('').slice(0,2))}</span>`}<span><b>${esc(c.net)}<em class="rgt">${esc(rgLab(c,L))}</em></b><small>${op?(c.fam?'Escolha o canal':'Escolha a região'):`${L.length} ${c.fam?'canais':'regiões'} · ${esc(c.now)}`}</small><span class="pb"><i style="width:${c.p*100}%"></i></span></span></button>`
+   +(op?`<div class="rgl">${L.map(x=>{const j=CH.indexOf(x);return `<button class="ch rgi ${x.fam?'rgf':''} ${x===c?'on':''} ${S.ch===j?'cur':''}" data-f data-chi="${j}" data-live="${j}" data-net="${esc(c.net)}" data-rgi="${esc(rgKey(x))}" style="--h:${x.h}">${x.fam?'':`<span class="rgc">${x.rg}</span>`}<span><b>${esc([x.fam?x.rg:'',x.sub&&L.some(y=>y!==x&&y.rg===x.rg)?x.sub:'',x.now||'Ao vivo'].filter(Boolean).join(' · '))}${x===c?'<em class="rgd">padrão</em>':''}</b></span></button>`}).join('')}</div>`:'')}
 function rgToggle(net,open){S.rgOpen=open?net:null;const st=$('#chl').scrollTop;drawLive();$('#chl').scrollTop=st;
   setF(open?($(`#chl .rgi.on[data-net="${net}"]`)||$('#chl .rgi')):$(`#chl .rgh[data-net="${net}"]`))}
 function drawPv(){const c=CH[S.ch];$('#pv').style.setProperty('--h',c.h);$('#pv').innerHTML=`${window.PleiLive&&PleiLive.on?(c.img?`<img class="pvlogo" src="${c.img}" alt="">`:''):tvV(S.ch*9)}<span class="lv"><i></i>Ao vivo · FHD</span><div class="inf"><b><em>${c.n}</em>${esc(c.name)}</b><p>${esc(c.now)}</p><div class="pb"><i style="width:${c.p*100}%"></i></div></div>`;
@@ -2359,7 +2379,7 @@ function ok(){const e=F;if(!e)return;const d=e.dataset;
   if(d.play){openPl({id:d.play,ep:d.ep});return}
   if(d.gm!==undefined){const g=Number(d.gm);if(g!==S.gm){S.gm=g;futPv();const sb=$('#stb');if(sb)sb.innerHTML=stBtnHtml();return}
     if(!d.live){toast('Avisamos quando '+GAMES[g].h+' x '+GAMES[g].a+' começar');return}}
-  if(d.rgi){const c=CH[Number(d.chi)];rgSet(d.net,c);S.ch=Number(d.chi);S.rgOpen=null;const st=$('#chl').scrollTop;drawLive();$('#chl').scrollTop=st;setF($(`#chl .rgh[data-net="${d.net}"]`));toast(`${d.net}: ${c.rg} agora é a região padrão`);return}
+  if(d.rgi){const c=CH[Number(d.chi)];rgSet(d.net,c);S.ch=Number(d.chi);S.rgOpen=null;const st=$('#chl').scrollTop;drawLive();$('#chl').scrollTop=st;setF($(`#chl .rgh[data-net="${d.net}"]`));toast(c.fam?`${d.net}: ${c.rg} agora é o padrão`:`${d.net}: ${c.rg} agora é a região padrão`);return}
   if(d.chi!==undefined&&Number(d.chi)!==S.ch){S.ch=Number(d.chi);drawPv();return}
   if(d.live!==undefined){S.ch=Number(d.live);openPl({live:S.ch});return}
   if(d.cat){S.cat=S.cat===d.cat?'Todos':d.cat;drawLive();setF($(`#lvChips [data-cat="${d.cat}"]`));return}
