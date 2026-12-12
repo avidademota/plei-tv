@@ -63,21 +63,28 @@ function rgInfo(name){var fm=famInfo(name);if(fm)return fm;var z=String(name||''
   return {net:net,rg:uf||'BR',sub:sub}}
 /* famílias de canais (Esportes): Amazon Prime 01/02, ESPN 2, Premiere 3... viram uma entrada só, como as regionais.
    n = opções "Canal 1, Canal 2"; nm = opções com o nome do canal (ESPN, ESPN 2) */
-var FAM=[[/^amazon( prime)?\b/,'Amazon Prime','n'],[/^(canal )?goat\b/,'GOAT','n'],[/^caz[eé]( ?tv)?\b/,'CazéTV','n'],[/^champions( league)?\b/,'Champions League','n'],
+var FAM=[[/^cine ?sky\b/,'Cine Sky','sx'],[/^hbo max\b/,'HBO Max','n'],[/^paramount ?(plus|\+)/,'Paramount Plus','n'],[/^amazon( prime)?\b/,'Amazon Prime','n'],[/^(canal )?goat\b/,'GOAT','n'],[/^caz[eé]( ?tv)?\b/,'CazéTV','n'],[/^champions( league)?\b/,'Champions League','n'],
   [/^dazn\b/,'DAZN','n'],[/^disney ?(\+|plus)/,'Disney+','n'],[/^espn\b/,'ESPN','nm'],[/^nba( pass)?( live)?\b/,'NBA','n'],[/^n ?sportes?\b/,'NSportes','n'],
   [/^premiere\b/,'Premiere','nm'],[/^sportv\b/,'SporTV','nm'],[/^sportynet\b/,'SportyNET','n'],[/^tnt sports\b/,'TNT Sports','n'],[/^ufc( fight pass)?\b/,'UFC Fight Pass','n']];
 function famInfo(name){var r=String(name||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[()\-_.,&:]/g,' ').replace(/\s+/g,' ').trim();
   for(var i=0;i<FAM.length;i++){var m=r.match(FAM[i][0]);if(!m)continue;var rest=r.slice(m[0].length).trim(),d=rest.match(/\d+/),num=d?parseInt(d[0],10):0;
-    var lab=FAM[i][2]==='nm'?FAM[i][1]+(rest?' '+rest.replace(/\b\w/g,function(c){return c.toUpperCase()}):''):(num?'Canal '+num:'Principal');
+    var lab=FAM[i][2]==='sx'?(String(name).replace(/^\s*cine\s*sky\s*/i,'').replace(/\s*\b(19|20)\d{2}\b/g,'').trim()||'Principal'):FAM[i][2]==='nm'?FAM[i][1]+(rest?' '+rest.replace(/\b\w/g,function(c){return c.toUpperCase()}):''):(num?'Canal '+num:'Principal');
     return {net:FAM[i][1],rg:lab,sub:'',fam:FAM[i][2],num:num,fv:m[0]+'|'+rest.replace(/\d+/g,'').trim(),ord:num}}
   return null}
 /* numeração final de uma família (recebe todos os membros): repete número → Canal 1..N em sequência */
-function famFix(L){if(!L||!L.length||!L[0].fam)return;var nm=L[0].fam==='nm';
+function famFix(L){if(!L||!L.length||!L[0].fam)return;if(L[0].fam==='sx'||L[0].fam==='dl'){L.sort(function(a,b){return ((a.fam==='dl'?a.num:0)-(b.fam==='dl'?b.num:0))||String(a.rg).localeCompare(String(b.rg),'pt')});L.forEach(function(x,i){x.ord=i});return}var nm=L[0].fam==='nm';
   L.sort(function(a,b){return (a.num?1:0)-(b.num?1:0)||(nm?a.num-b.num:String(a.fv).localeCompare(String(b.fv))||a.num-b.num)||String(a.rg).localeCompare(String(b.rg))});
   if(!nm){var seen={},dup=false,one=false;L.forEach(function(x){if(x.num){if(seen[x.num])dup=true;seen[x.num]=1;if(x.num===1)one=true}});
     var un=L.filter(function(x){return !x.num}).length;
     L.forEach(function(x,i){x.rg=dup||un>1?'Canal '+(i+1):x.num?'Canal '+x.num:(one?'Principal':'Canal 1')})}
   L.forEach(function(x,i){x.ord=i})}
+/* dublado × legendado: "AMC" + "AMC [L]" viram uma entrada (AMC) com as opções Dublado e Legendado.
+   items: canais ainda sem grupo; nameOf(item) → nome; put(item,info) grava */
+var LEGRX=/\s*(\[\s*l\s*\]|\(\s*l\s*\)|\blegendado\b|\bleg\b)\s*/i;
+function dlKey(n){return String(n||'').replace(LEGRX,' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\bchannel\b/g,' ').replace(/[^a-z0-9+]/g,'')}
+function dlPair(items,nameOf,put){var by={};items.forEach(function(x){var n=nameOf(x),k=dlKey(n);if(!k)return;var o=by[k]||(by[k]={d:null,l:null});if(LEGRX.test(n)){if(!o.l)o.l=x}else if(!o.d)o.d=x});
+  Object.keys(by).forEach(function(k){var o=by[k];if(!o.d||!o.l)return;var net=String(nameOf(o.d)).trim();
+    put(o.d,{net:net,rg:'Dublado',sub:'',fam:'dl',num:0,fv:k,ord:0});put(o.l,{net:net,rg:'Legendado',sub:'',fam:'dl',num:1,fv:k,ord:1,pair:o.d})})}
 /* "Time A x Time B - 16:45": não é canal, é atalho de jogo; só o modo futebol usa */
 function isGameCh(n){return /\s(x|vs\.?)\s/i.test(String(n||''))&&/\b\d{1,2}[:h]\d{2}\b/.test(String(n||''))}
 
@@ -118,7 +125,8 @@ function dv(k){var d=ld('plei.tv.d.'+k);return d&&d.v!==undefined?d.v:null}
 var acc=dv('acc'),house=ld('plei.tv.house'),cache=ld('plei.tv.live');
 if(cache&&acc&&(cache.host!==acc.host||cache.user!==acc.user))cache=null;
 // regionais: marca emissora e estado de cada canal aberto (Globo SP, EPTV, SBT RS...) para a lista agrupar
-function rgAnn(rows){if(!window.rgInfo)return;rows.forEach(function(r){var x=rgInfo(r.name);if(x){r.net=x.net;r.rg=x.rg;r.sub=x.sub;if(x.fam){r.fam=x.fam;r.num=x.num;r.fv=x.fv}else{delete r.fam;r.cat='Abertos'}}else{delete r.net;delete r.rg;delete r.sub;delete r.fam}})}
+function rgAnn(rows){if(!window.rgInfo)return;rows.forEach(function(r){var x=rgInfo(r.name);if(x){r.net=x.net;r.rg=x.rg;r.sub=x.sub;if(x.fam){r.fam=x.fam;r.num=x.num;r.fv=x.fv}else{delete r.fam;r.cat='Abertos'}}else{delete r.net;delete r.rg;delete r.sub;delete r.fam}});
+  if(window.dlPair)dlPair(rows.filter(function(r){return !r.net}),function(r){return r.name},function(r,x){r.net=x.net;r.rg=x.rg;r.sub='';r.fam=x.fam;r.num=x.num;r.fv=x.fv;if(x.pair)r.cat=x.pair.cat})}
 if(cache&&cache.rows)rgAnn(cache.rows);
 // estabilidade de cada canal: travadas e sessões boas (2 min sem cair) guardadas na TV; o futebol ordena as opções por isso
 var STB=(function(){try{return JSON.parse(localStorage.getItem('plei.tv.stab')||'{}')}catch(e){return {}}})(),stbT=0;
@@ -956,7 +964,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="brand"><svg class="bm" viewBox="0 0 2000 2000" aria-hidden="true"><g fill="currentColor"><rect x="186.67" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="625.12" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1063.58" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1502.03" y="155.11" width="311.3" height="1689.28" rx="155.65"/></g></svg>Plei</div>
   <h2>Quem vai assistir?</h2>
   <div class="profs" id="profs"></div>
-  <p class="who-hint">Plei TV 2.5.123</p>
+  <p class="who-hint">Plei TV 2.5.125</p>
 </section>
 <section class="layer" id="pin"></section>
 
