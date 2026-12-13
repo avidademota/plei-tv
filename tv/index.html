@@ -93,6 +93,8 @@ function chAlias(n){n=String(n||'');for(var i=0;i<ALIAS.length;i++)if(ALIAS[i][0
 /* "Time A x Time B - 16:45": não é canal, é atalho de jogo; só o modo futebol usa */
 function isGameCh(n){return /\s(x|vs\.?)\s/i.test(String(n||''))&&/\b\d{1,2}[:h]\d{2}\b/.test(String(n||''))}
 
+/* rádio (só áudio): sai da TV ao vivo e vai para a fileira Rádios do Início */
+function isRadioN(n){return /\br[aá]dio\b|\bfm\b/i.test(String(n||''))}
 </script>
 <style id="avp-css">html.avph,html.avph body,html.avph #stage,html.avph #app,html.avph #v-home,html.avph #v-home .scrollv,html.avph #homeIn,html.avph .hcar,html.avph .htrack,html.avph .hc.has-v{background:transparent!important}html.avph .hc.has-v::before{display:none}html.avp,html.avp body,html.avp #stage,html.avp #pl,html.avp #pl .vid,html.avp .layer#pl{background:transparent!important}#pl .vid object,#pl .vid video.real,.hc .hcv,.hc .hcv object,.hc .hcv video.real{position:absolute;inset:0;width:100%;height:100%}</style>
 <script>/* Plei TV: canais ao vivo de verdade (lista do celular) e player da Samsung (AVPlay) */
@@ -161,14 +163,14 @@ function urls(ch,q){var v=(ch.vers.filter(function(x){return x.q===q})[0])||ch.v
   return (f.indexOf('m3u8')>=0?['m3u8','ts']:['ts','m3u8']).map(function(x){return b+'.'+x})}
 function av(){return window.webapis&&webapis.avplay}
 function busy(on){var b=document.getElementById('pbuf');if(!b)return;if(on){var sp=b.querySelector('span');if(sp&&!b.classList.contains('on'))sp.textContent='Conectando…';b.classList.add('on')}else b.classList.remove('on')}
-function stop(){clearTimeout(bufT);busy(false);clearInterval(wd);document.querySelectorAll('.avt').forEach(function(n){n.classList.remove('avt')});document.querySelectorAll('.pvv video,.lcv video').forEach(function(v){try{v.pause()}catch(e){}v.removeAttribute('src');v.remove()});document.documentElement.classList.remove('avp','avph');mute(false);var p=av();if(p){try{p.stop()}catch(e){}try{p.close()}catch(e){}}
+function stop(){clearTimeout(bufT);busy(false);clearInterval(wd);document.querySelectorAll('.avt').forEach(function(n){n.classList.remove('avt')});document.querySelectorAll('.pvv video,.lcv video').forEach(function(v){try{v.pause()}catch(e){}v.removeAttribute('src');v.remove()});document.documentElement.classList.remove('avp','avph','avr');mute(false);var p=av();if(p){try{p.stop()}catch(e){}try{p.close()}catch(e){}}
   var v=document.querySelector('#pl video.real');if(v){try{v.pause()}catch(e){}v.removeAttribute('src');try{v.load()}catch(e){}}cur=null}
 var TR={idx:-1,set:{},at:0};
-var pvBad={};function fail(){if(!cur)return;var c=cur;if(c.rect){pvBad[c.idx]=Date.now();stop();return}stbHit(c.idx,1);if(c.k+1<c.u.length){c.k++;open(c);return}stop();if(TR.idx!==c.idx||Date.now()-TR.at>60000)TR={idx:c.idx,set:{},at:0};TR.set[c.q]=1;TR.at=Date.now();var P=window.__P;if(!P)return;
+var pvBad={};function fail(){if(!cur)return;var c=cur;if(c.radio){stop();var P0=window.__P;if(P0&&P0.radioFail)P0.radioFail();return}if(c.rect){pvBad[c.idx]=Date.now();stop();return}stbHit(c.idx,1);if(c.k+1<c.u.length){c.k++;open(c);return}stop();if(TR.idx!==c.idx||Date.now()-TR.at>60000)TR={idx:c.idx,set:{},at:0};TR.set[c.q]=1;TR.at=Date.now();var P=window.__P;if(!P)return;
   setTimeout(function(){if(P.failNow&&P.failNow(c.idx))return;if(P.noSignal)P.noSignal()},50)}
 function open(c){cur=c;clearTimeout(bufT);var url=c.u[c.k],p=av();if(!c.rect){clearTimeout(c.okT);c.okT=setTimeout(function(){if(cur===c)stbHit(c.idx,0)},120000)}
-  if(c.rect){var n=c.el;while(n&&n!==document.documentElement){n.classList.add('avt');n=n.parentElement}}
-  if(p){document.documentElement.classList.add(c.rect?'avph':'avp');if(!c.el.querySelector('object'))c.el.innerHTML='<object type="application/avplayer"></object>';
+  if(c.rect&&!c.radio){var n=c.el;while(n&&n!==document.documentElement){n.classList.add('avt');n=n.parentElement}}
+  if(p){document.documentElement.classList.add(c.radio?'avr':c.rect?'avph':'avp');if(!c.el.querySelector('object'))c.el.innerHTML='<object type="application/avplayer"></object>';
     try{p.stop()}catch(e){}try{p.close()}catch(e){}
     try{p.open(url);var R=c.rect||[0,0,1920,1080];p.setDisplayRect(R[0],R[1],R[2],R[3]);if(c.rect){/* janela pequena: preenche e corta as laterais, sem achatar */try{p.setDisplayMethod('PLAYER_DISPLAY_MODE_CROPPED_FULL')}catch(e){try{p.setDisplayMethod('PLAYER_DISPLAY_MODE_AUTO_ASPECT_RATIO')}catch(e2){}}}else try{p.setDisplayMethod('PLAYER_DISPLAY_MODE_FULL_SCREEN')}catch(e){}
       p.setListener({onbufferingstart:function(){clearTimeout(bufT);if(c.ok)c.bs=Date.now();if(!c.rect)busy(true);bufT=setTimeout(function(){if(cur===c)fail()},7000)},onbufferingcomplete:function(){clearTimeout(bufT);if(c.bs){c.stall=(c.stall||0)+(Date.now()-c.bs);c.bs=0}busy(false)},
@@ -228,7 +230,7 @@ document.addEventListener('keydown',function(e){if(cur&&cur.rect&&!cur.pv&&(/^(A
 var pvF=null,pvAt=0;
 function pvBox(t,cls){var b=t.querySelector(':scope>.'+cls);if(!b){b=document.createElement('span');b.className=cls;t.prepend(b)}return b}
 function avt(n){while(n&&n!==document.documentElement){n.classList.add('avt');n=n.parentElement}}
-setInterval(function(){var P=window.__P;if(!P||!on)return;if(cur&&!cur.rect)return;
+setInterval(function(){var P=window.__P;if(!P||!on)return;if(cur&&(!cur.rect||cur.radio))return;
   var t=null,i=-1,el=null,pv=false,h=document.querySelector('#app.on #v-home.on .hc.has-v.f'),f=null;
   if(h){t=h;i=Number(h.dataset.live);el=h.querySelector('.hcv')||h}
   else if(document.querySelector('#app.on #v-live.on')&&document.getElementById('pv')&&P.sel){pv=true;t=document.getElementById('pv');i=P.sel()}
@@ -300,7 +302,9 @@ function lagMs(){return cur&&!cur.rect?(cur.stall||0)+(cur.bs?Date.now()-cur.bs:
 setInterval(function(){var e=document.getElementById('lagt');if(!e)return;var l=lagMs();if(l>=30000){var t=Math.round(l/1000);e.textContent='−'+Math.floor(t/60)+':'+('0'+t%60).slice(-2)+' · atrasado';e.hidden=false}else e.hidden=true},1000);
 function relive(){if(!cur||cur.rect)return;var c=cur;stop();open({el:c.el,ch:c.ch,q:c.q,u:c.u,k:c.k,idx:c.idx})}
 window.PleiLive={on:on,relive:relive,saveProf:saveProf,order:order,sday:function(){spLoad();return sday()},spLoaded:function(){return !!SPE.at},applyProf:applyProf,epgFor:epgFor,guide:guide,nxHtml:nxHtml,ch:function(){return on?cache.rows:null},cats:function(){if(!on)return null;var s={};cache.rows.forEach(function(r){s[r.cat]=1});return PCATS.map(function(c){return c.n}).concat(['Outros']).filter(function(n){return s[n]})},
-  playIn:playIn,stop:stop,reset:function(){TR={idx:-1,set:{},at:0}},refresh:refresh};
+  playIn:playIn,stop:stop,
+  // rádio: só o áudio, numa janela de 1 px; as prévias ficam paradas enquanto ela toca
+  radio:function(i){var P=window.__P,c=P&&P.CH[i];if(!c)return;var el=document.getElementById('radAv');if(!el){el=document.createElement('div');el.id='radAv';el.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none';document.body.appendChild(el)}stop();open({el:el,ch:c,q:P.qOf(i),u:urls(c,P.qOf(i)),k:0,idx:i,rect:[0,0,1,1],radio:true})},radioOn:function(){return !!(cur&&cur.radio)},reset:function(){TR={idx:-1,set:{},at:0}},refresh:refresh};
 if(acc&&house)setTimeout(refresh,on?20000:500);
 if(on)setTimeout(function(){var P=window.__P;if(!P)return;var S=P.S||{},ids=[];if(S.chPin!=null)ids.push(S.chPin);if(S.chFav)S.chFav.forEach(function(i){ids.push(i)});for(var i=0;i<Math.min(80,P.CH.length);i++)ids.push(i);epgFor(ids)},2500);
 })();
@@ -969,7 +973,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="brand"><svg class="bm" viewBox="0 0 2000 2000" aria-hidden="true"><g fill="currentColor"><rect x="186.67" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="625.12" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1063.58" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1502.03" y="155.11" width="311.3" height="1689.28" rx="155.65"/></g></svg>Plei</div>
   <h2>Quem vai assistir?</h2>
   <div class="profs" id="profs"></div>
-  <p class="who-hint">Plei TV 2.5.152</p>
+  <p class="who-hint">Plei TV 2.5.155</p>
 </section>
 <section class="layer" id="pin"></section>
 
@@ -1074,6 +1078,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .lc small{position:absolute;left:22px;right:22px;bottom:22px;font-size:20px;color:#e1e1ea;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rdc{flex:none;width:196px;display:flex;flex-direction:column;align-items:center;gap:14px;padding:6px 0;background:none;border-radius:24px}
 .rdc .rdl{width:168px;height:168px;border-radius:50%;display:grid;place-items:center;font-size:44px;font-weight:800;letter-spacing:-.02em;color:#fff;background:#0e0e12;box-shadow:inset 0 0 0 2px hsl(var(--h) 60% 50% / .55);position:relative}
+.rdl,.rbig{overflow:hidden}.rdl img,.rbig img{position:absolute;inset:16%;width:68%;height:68%;object-fit:contain;z-index:1}.rdl img+em,.rbig img+em{display:none}.rdl em,.rbig em{font-style:normal}
+#rad .rbig{position:relative}
 .rdc b{font-size:22px;font-weight:700;max-width:196px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e1e1ea}
 .rdc small{font-size:17px;color:#8d8d99;margin-top:-8px}
 .rdc.f{box-shadow:none!important;transform:scale(1.06)}.rdc.f .rdl{box-shadow:0 0 0 5px #fff}.rdc.f b{color:#fff}
@@ -1908,7 +1914,7 @@ function move0(dir){const L=focusables();if(!F||!L.includes(F)){setF(L[0]);retur
 const scale=()=>Number($('#stage').dataset.k||1);
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1800)}
 // ---------- telas ----------
-function layer(n){if(n!=='pl'&&window.PleiLive)PleiLive.stop();$$('.layer').forEach(l=>l.classList.toggle('on',l.id===n));S.layer=n;if(F)F.classList.remove('f');F=null;if(window.rdPill)rdPill()}
+function layer(n){if(n!=='pl'&&window.PleiLive&&!(PleiLive.radioOn&&PleiLive.radioOn()))PleiLive.stop();$$('.layer').forEach(l=>l.classList.toggle('on',l.id===n));S.layer=n;if(F)F.classList.remove('f');F=null;if(window.rdPill)rdPill()}
 function drawWho(){if(kidOn()&&!S.kidLeave&&((S.prof&&S.prof.apin)||PleiKid.parents().some(p=>p.apin))){parentPin(()=>{S.kidLeave=1;S.prof=null;try{drawWho()}finally{S.kidLeave=0}});const h=$('#pin h2');if(h)h.textContent+=' para trocar de perfil';return}$('#profs').innerHTML=PROF.map((p,i)=>`<button class="pc" data-f data-prof="${i}" style="--c:${p.c}" aria-label="${esc(p.n)}${p.pin?', protegido por PIN':''}"><span class="avw"><span class="av"${p.img?` style="background:center/cover no-repeat url('${p.img}')"`:''}>${p.img?'':esc(p.n[0])}</span>${p.pin?`<span class="lk">${ic('lock',26)}</span>`:''}</span>${esc(p.n)}</button>`).join('')+`<button class="pc" data-f data-go="pair" style="--c:#2b2b36"><span class="av add">${ic('link',80)}</span>Ligar à casa</button>`;layer('who');setF($('#profs .pc'))}
 let pinS='',pinP=null;
 // senha de um responsável: liberar título, sair do perfil infantil
@@ -2103,13 +2109,21 @@ function homeRefresh(){calm('home',()=>{if(!(S.layer==='app'&&S.view==='home'&&(
   const nh=$('#hero');if(oh&&nh&&ids&&ids===[...nh.querySelectorAll('#htrack>[data-open]')].map(e=>e.dataset.open).join())nh.replaceWith(oh);
   if(inH){const tr=$('#htrack');if(tr&&tr.children[hcI])setF(tr.children[hcI])}},600)}
 // ---------- rádios (só áudio): fileira no Início + tela "Tocando agora"; continuam tocando enquanto navega ----------
-window.RADIOS=[['Antena 1','98,3 FM'],['Rádio Mix','106,3 FM'],['89 A Rádio Rock','89,1 FM'],['Energia 97','97,7 FM'],['Metropolitana','98,5 FM'],['Jovem Pan','100,9 FM'],['Band FM','96,1 FM'],['CBN','90,5 FM'],['Nativa','95,3 FM'],['Rádio Globo','98,1 FM']].map(([n,f],i)=>({n,f,i,h:(i*47+200)%360}));
+const RADIOS_DEMO=[['Antena 1','98,3 FM'],['Rádio Mix','106,3 FM'],['89 A Rádio Rock','89,1 FM'],['Energia 97','97,7 FM'],['Metropolitana','98,5 FM'],['Jovem Pan','100,9 FM'],['Band FM','96,1 FM'],['CBN','90,5 FM'],['Nativa','95,3 FM'],['Rádio Globo','98,1 FM']].map(([n,f],i)=>({n,f,i,h:(i*47+200)%360}));window.RADIOS=RADIOS_DEMO;
+// com a lista real, as rádios vêm dos canais (nome com Rádio/FM), uma por nome
+function rdLoad(){if(!(window.PleiLive&&PleiLive.on&&window.isRadioN))return;const cur=S.radio!=null&&RADIOS[S.radio]?RADIOS[S.radio].ch:null,seen={};
+  window.RADIOS=CH.map((c,ci)=>({c,ci})).filter(o=>isRadioN(o.c.name)).filter(o=>{const k=o.c.name.toLowerCase().replace(/\s+/g,' ').trim();if(seen[k])return false;seen[k]=1;return true})
+    .sort((a,b)=>a.c.name.localeCompare(b.c.name,'pt')).map((o,i)=>({n:o.c.name,f:'Rádio',i,ch:o.ci,img:o.c.img||'',h:(i*47+200)%360}));
+  if(cur!=null){const k=RADIOS.findIndex(r=>r.ch===cur);S.radio=k>=0?k:null}}
+function rdPlay(){const r=RADIOS[S.radio];if(!r||S.radioPause)return;if(window.PleiLive&&PleiLive.on&&r.ch!=null)PleiLive.radio(r.ch)}
+function rdHalt(){if(window.PleiLive&&PleiLive.radioOn&&PleiLive.radioOn())PleiLive.stop()}
+if(window.__P)__P.radioFail=()=>{S.radioPause=true;toast('A rádio não respondeu');if(S.layer==='rad')drawRad();rdPill();rdHomeUp()};
 S.radio=null;S.radioPause=false;
 const rdIni=n=>n.replace(/^(rádio|radio)\s+/i,'').replace(/[^\p{L}\p{N} ]/gu,'').trim().split(/\s+/).slice(0,2).map(w=>/^\d+$/.test(w)?w:w[0]).join('').toUpperCase();
 const eqH=(off)=>`<span class="eq ${off?'off':''}"><i></i><i></i><i></i><i></i></span>`;
-function rdRow(){return window.RADIOS.map(r=>`<button class="rdc ${S.radio===r.i&&!S.radioPause?'on':''}" data-f data-radio="${r.i}" style="--h:${r.h}"><span class="rdl">${rdIni(r.n)}</span><b>${esc(r.n)}</b><small>${S.radio===r.i?(S.radioPause?'Pausada':'Tocando agora'):r.f}</small></button>`).join('')}
+function rdRow(){return window.RADIOS.map(r=>`<button class="rdc ${S.radio===r.i&&!S.radioPause?'on':''}" data-f data-radio="${r.i}" style="--h:${r.h}"><span class="rdl">${r.img?`<img src="${esc(r.img)}" alt="" onerror="this.remove()">`:''}<em>${rdIni(r.n)}</em></span><b>${esc(r.n)}</b><small>${S.radio===r.i?(S.radioPause?'Pausada':'Tocando agora'):r.f}</small></button>`).join('')}
 function drawRad(){const r=RADIOS[S.radio];if(!r)return;
-  $('#rad').innerHTML=`<div class="rwrap" style="--h:${r.h}"><div class="rfloat"><span class="rbig">${rdIni(r.n)}</span><h2>${esc(r.n)}</h2><div class="rsub"><em><i></i>Ao vivo</em><span>Rádio · ${r.f}</span>${eqH(S.radioPause)}</div></div>
+  $('#rad').innerHTML=`<div class="rwrap" style="--h:${r.h}"><div class="rfloat"><span class="rbig">${r.img?`<img src="${esc(r.img)}" alt="" onerror="this.remove()">`:''}<em>${rdIni(r.n)}</em></span><h2>${esc(r.n)}</h2><div class="rsub"><em><i></i>Ao vivo</em><span>${r.f==='Rádio'?'Rádio':'Rádio · '+r.f}</span>${eqH(S.radioPause)}</div></div>
   <div class="rctl"><button class="rb" data-f data-rdo="prev" aria-label="Rádio anterior"><svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
   <button class="rb big" data-f data-rdo="pp" aria-label="${S.radioPause?'Tocar':'Pausar'}">${S.radioPause?'<svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>':'<svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>'}</button>
   <button class="rb" data-f data-rdo="next" aria-label="Próxima rádio"><svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
@@ -2117,18 +2131,18 @@ function drawRad(){const r=RADIOS[S.radio];if(!r)return;
   <p class="rhint">Voltar: navegue pelo app com a rádio tocando</p></div>`}
 function rdPill(){if(S.layer==='app'&&S.prof&&window.drawRail){const k=F&&F.closest&&F.closest('#rail')?(F.dataset.view||F.dataset.go||'radio'):null;drawRail();if(k){const n=k==='radio'?$('#rail .rdrl'):$(`#rail [data-view="${k}"],#rail [data-go="${k}"]`);n&&setF(n)}}}
 function rdHomeUp(){const st=$('#homeIn .row.rdr .strip');if(st){const k=F&&F.dataset&&F.dataset.radio;st.innerHTML=rdRow();if(k!==undefined&&F&&F.closest('.rdr')){const n=st.querySelector(`[data-radio="${k}"]`);n&&setF(n)}}}
-function openRadio(i){if(S.radio!==i){S.radio=i;S.radioPause=false}if(S.layer==='app')savePos();S.radBack=S.layer;layer('rad');drawRad();setF($('#rad [data-rdo="pp"]'));rdPill()}
-function radAct(a){const n=RADIOS.length;if(a==='prev'||a==='next'){S.radio=(S.radio+(a==='next'?1:n-1))%n;S.radioPause=false;drawRad();setF($(`#rad [data-rdo="${a}"]`));return}
-  if(a==='pp'){S.radioPause=!S.radioPause;drawRad();setF($('#rad [data-rdo="pp"]'));return}
-  if(a==='stop'){S.radio=null;radClose();toast('Rádio desligada')}}
+function openRadio(i){if(S.radio!==i||S.radioPause){S.radio=i;S.radioPause=false;rdPlay()}if(S.layer==='app')savePos();S.radBack=S.layer;layer('rad');drawRad();setF($('#rad [data-rdo="pp"]'));rdPill()}
+function radAct(a){const n=RADIOS.length;if(a==='prev'||a==='next'){S.radio=(S.radio+(a==='next'?1:n-1))%n;S.radioPause=false;rdPlay();drawRad();setF($(`#rad [data-rdo="${a}"]`));return}
+  if(a==='pp'){S.radioPause=!S.radioPause;if(S.radioPause)rdHalt();else rdPlay();drawRad();setF($('#rad [data-rdo="pp"]'));return}
+  if(a==='stop'){rdHalt();S.radio=null;radClose();toast('Rádio desligada')}}
 function radClose(){layer('app');go(S.view);rdHomeUp();rdPill();if(!retPos()||!F){const n=(S.view==='home'&&($(`#homeIn [data-radio="${S.radio}"]`)||$('#homeIn [data-radio]')))||$('#rail .rdrl')||$('#rail .rl.cur');n&&setF(n)}}
 const homeCh=()=>(window.PleiLive&&PleiLive.on&&S.chFav.size?[...S.chFav]:CH.slice(0,6).map((_,i)=>i)).filter(i=>CH[i]).map(i=>[CH[i],i]);
-function drawHome(){if(window.PleiLive&&PleiLive.on){PleiLive.applyProf(S,PROF);setTimeout(()=>PleiLive.epgFor(homeCh().map(x=>x[1]).concat(S.chPin!=null?[S.chPin]:[])),50)}if(window.PleiSync)PleiSync.applySeen();
+function drawHome(){if(window.PleiLive&&PleiLive.on){PleiLive.applyProf(S,PROF);setTimeout(()=>PleiLive.epgFor(homeCh().map(x=>x[1]).concat(S.chPin!=null?[S.chPin]:[])),50)}if(window.PleiSync)PleiSync.applySeen();rdLoad();
   if(kidOn()){const r=PleiKid.notice();if(r){PleiKid.seen(r);setTimeout(()=>toast(`${r.n} foi liberado${r.by?' por '+r.by:''}`),700)}if(window.PleiVod&&PleiVod.ageScan&&!S.ageSc){S.ageSc=1;setTimeout(()=>PleiVod.ageScan(150,()=>window.homeRefresh&&homeRefresh()),3000)}}const x=S.hero,unseen=T.filter(z=>!S.seen[z.id]);const R=window.__VOD&&window.PleiVod&&PleiVod.home?(window.__HR=PleiVod.home()):null;
   $('#homeIn').innerHTML=`<div class="hcar hero" id="hero"><div class="htrack" id="htrack" style="transform:translateX(${-hcI*(1500+28)}px)">${HS().map(hcHtml).join('')}</div><div class="hdots" id="hdots">${HS().map((_,j)=>`<i class="${j===hcI?'on':''}"></i>`).join('')}</div></div>
   <div class="rows">${row('Continuar assistindo',(window.__VOD&&window.PleiSync?PleiSync.cw('all'):[['m2',.42,'Parou em 54 min'],['s1',.7,'T2 E5 · faltam 12 min'],['m4',.18,'Parou em 19 min']]).map(([id,p,l])=>{const z=byId(id);return `<button class="cw" data-f data-play="${id}" data-hero="${id}" style="--h:${z.h};--k:${z.k==='movie'?'var(--mv)':'var(--se)'}">${window.cwImg?cwImg(z):''}<span class="pl">${ic('play',26)}</span><b>${esc(z.t)}</b><small>${l}</small><span class="pb"><i style="width:${p*100}%"></i></span></button>`}).join(''))}
   ${row('Seus canais',homeCh().map(([c,i])=>`<button class="lc" data-f data-live="${i}" style="--h:${c.h};--k:var(--tv)">${window.lcImg?lcImg(c):''}<span class="lv"><i></i>${c.n} · ${esc(c.name)}</span><b>${esc(/^ao vivo/i.test(c.now.split(' · ')[0]||'')?c.name:c.now.split(' · ')[0])}</b><small>${esc(c.now.split(' · ')[1]||'Ao vivo agora')}</small><span class="pb"><i style="width:${c.p*100}%"></i></span></button>`).join(''))}
-  ${R?homeRealRows(R):`${row('Rádios',rdRow(),'rdr')}${row('Você pode gostar',['m8','s9','m9','s6','m10','s8','m2','s4','m6'].map(id=>po(byId(id))).join(''),'big')}
+  ${RADIOS.length?row('Rádios',rdRow(),'rdr'):''}${R?homeRealRows(R):`${row('Você pode gostar',['m8','s9','m9','s6','m10','s8','m2','s4','m6'].map(id=>po(byId(id))).join(''),'big')}
   ${row('Na sua vibe',['s7','m11','m7','s2','m4','s4'].map(id=>po(byId(id))).join(''))}
   ${row('Lançamentos',xrow(['m8','s6','s8','m11','m2','s4','m1','m6'].map(byId)),'xr')}
   ${row('Bem avaliados',['s9','m5','s2','m1','s8','s1','m2','m9','m10','s6'].map((id,i)=>{const z=byId(id);return `<div class="rk"><em>${i+1}</em>${po(z,'★ '+z.im)}</div>`}).join(''))}
@@ -2150,7 +2164,7 @@ const rgKey=c=>c.rg+'|'+(c.sub||''),rgAll=net=>rgIdx().m.get(net)||[],
 // uma linha por emissora, no lugar onde a primeira praça dela aparece na lista
 const rgFold=l=>{if(kidOn())l=l.filter(c=>c.cat==='Infantil');const seen=new Set();return l.filter(c=>{if(!c.net||rgAll(c.net).length<2)return true;if(seen.has(c.net))return false;seen.add(c.net);return true}).map(c=>c.net&&rgAll(c.net).length>1?rgRep(c.net):c)};
 function rgSet(net,c){S.rg[net]=rgKey(c);try{localStorage.setItem('plei.tv.rg',JSON.stringify(S.rg))}catch(e){}}
-function chList(){return S.sport?CH.filter(c=>c.cat==='Esportes'||/x |League|Liga|NBA|Libertadores/.test(c.now)).filter(c=>!S.liga||c.now.includes(S.liga)):rgFold((window.PleiLive&&PleiLive.on&&S.cat==='Todos'?PleiLive.order(CH,S):CH.filter(c=>S.cat==='Todos'||c.cat===S.cat)).filter(c=>!(window.isGameCh&&isGameCh(c.name))))}
+function chList(){return S.sport?CH.filter(c=>c.cat==='Esportes'||/x |League|Liga|NBA|Libertadores/.test(c.now)).filter(c=>!S.liga||c.now.includes(S.liga)):rgFold((window.PleiLive&&PleiLive.on&&S.cat==='Todos'?PleiLive.order(CH,S):CH.filter(c=>S.cat==='Todos'||c.cat===S.cat)).filter(c=>!(window.isGameCh&&isGameCh(c.name))&&!(window.isRadioN&&isRadioN(c.name))))}
 const LCATS=(window.PleiLive&&PleiLive.cats())||['Abertos','Esportes','Notícias','Filmes','Infantil'],LIGAS=["Brasileirão", "Copa do Brasil", "Supercopa do Brasil", "Paulistão", "Libertadores", "Sul-Americana", "Recopa Sul-Americana", "Champions League", "Europa League", "Conference League", "Mundial de Clubes", "Premier League", "La Liga", "Serie A", "Bundesliga", "Ligue 1", "Liga Portugal", "Eredivisie"];
 S.catPin=S.catPin||[];S.catEdit=false;S.sport=false;S.liga='';
 // ---------- modo futebol: jogos ao vivo e próximos no lugar dos canais; campeonatos no lugar da programação ----------
@@ -2587,11 +2601,6 @@ restoreSt();
     document.addEventListener('keyup',function(e){if(e.keyCode===38||e.key==='ArrowUp'){run=0;done=false;last=0}},true);
     setInterval(function(){if(done&&Date.now()-last>400)done=false},300)})();
 
-  // medidor de resposta (temporário): tempo da tecla até a tela mudar e quadros por segundo logo depois
-  (function(){var box=document.createElement('div');box.id='perf';box.style.cssText='position:fixed;left:8px;bottom:6px;z-index:999999;font:14px/1.2 sans-serif;color:#8a8a98;pointer-events:none';
-    if(document.body)document.body.appendChild(box);else document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(box)});var L=[];
-    document.addEventListener('keydown',function(){var t0=performance.now(),fr=0;requestAnimationFrame(function(){requestAnimationFrame(function(){var d=performance.now()-t0;L.push(d);if(L.length>10)L.shift();
-      var t1=performance.now();(function c(){fr++;if(performance.now()-t1<500)requestAnimationFrame(c);else{var a=L.reduce(function(x,y){return x+y},0)/L.length;box.textContent='resposta '+Math.round(a)+' ms · '+Math.round(fr*2)+' qps'}})()})})},true)})();
 
 })();
 </script>
