@@ -973,7 +973,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="brand"><svg class="bm" viewBox="0 0 2000 2000" aria-hidden="true"><g fill="currentColor"><rect x="186.67" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="625.12" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1063.58" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1502.03" y="155.11" width="311.3" height="1689.28" rx="155.65"/></g></svg>Plei</div>
   <h2>Quem vai assistir?</h2>
   <div class="profs" id="profs"></div>
-  <p class="who-hint">Plei TV 2.5.163</p>
+  <p class="who-hint">Plei TV 2.5.165</p>
 </section>
 <section class="layer" id="pin"></section>
 
@@ -1760,10 +1760,10 @@ function intro(box,o){
   LET.forEach(function(l,i){var st=i*70,T=[350+st,900+st,1400+st,1950+st];
     l.forEach(function(_,j){var a=A[i][j],b=B[i][j],c=Cc[i][j],cw=a.w; // tampas com o diâmetro final de cada estado
       function caps(r){return r} 
-      var top=piece('width:1px;height:1px;border-radius:50%'),bot=piece('width:1px;height:1px;border-radius:50%'),mid=piece('width:1px;height:'+BASEH+'px');
-      function tTop(r){return 'translate('+r.x.toFixed(2)+'px,'+r.y.toFixed(2)+'px) scale('+r.w.toFixed(2)+')'}
-      function tBot(r){return 'translate('+r.x.toFixed(2)+'px,'+(r.y+Math.max(r.h,r.w)-r.w).toFixed(2)+'px) scale('+r.w.toFixed(2)+')'}
-      function tMid(r){var hh=Math.max(0,r.h-r.w);return 'translate('+r.x.toFixed(2)+'px,'+(r.y+r.w/2).toFixed(2)+'px) scale('+r.w.toFixed(2)+','+(hh/BASEH).toFixed(4)+')'}
+      var top=piece('width:'+BASEH+'px;height:'+BASEH+'px;border-radius:50%'),bot=piece('width:'+BASEH+'px;height:'+BASEH+'px;border-radius:50%'),mid=piece('width:'+BASEH+'px;height:'+BASEH+'px');
+      function tTop(r){return 'translate('+r.x.toFixed(2)+'px,'+r.y.toFixed(2)+'px) scale('+(r.w/BASEH).toFixed(4)+')'}
+      function tBot(r){return 'translate('+r.x.toFixed(2)+'px,'+(r.y+Math.max(r.h,r.w)-r.w).toFixed(2)+'px) scale('+(r.w/BASEH).toFixed(4)+')'}
+      function tMid(r){var hh=Math.max(0,r.h-r.w);return 'translate('+r.x.toFixed(2)+'px,'+(r.y+r.w/2-.5).toFixed(2)+'px) scale('+(r.w/BASEH).toFixed(4)+','+((hh+1)/BASEH).toFixed(4)+')'}
       [[top,tTop],[bot,tBot],[mid,tMid]].forEach(function(pr){var el=pr[0],f=pr[1];
         el.style.transform=f(a);
         if(reduce)return;
