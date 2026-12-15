@@ -973,7 +973,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="brand"><svg class="bm" viewBox="0 0 2000 2000" aria-hidden="true"><g fill="currentColor"><rect x="186.67" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="625.12" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1063.58" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1502.03" y="155.11" width="311.3" height="1689.28" rx="155.65"/></g></svg>Plei</div>
   <h2>Quem vai assistir?</h2>
   <div class="profs" id="profs"></div>
-  <p class="who-hint">Plei TV 2.5.157</p>
+  <p class="who-hint">Plei TV 2.5.160</p>
 </section>
 <section class="layer" id="pin"></section>
 
@@ -1076,12 +1076,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .lc .lv i{width:10px;height:10px;border-radius:50%;background:var(--tv)}
 .lc b{position:absolute;left:22px;right:22px;bottom:52px;font-size:30px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lc small{position:absolute;left:22px;right:22px;bottom:22px;font-size:20px;color:#e1e1ea;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rdc{flex:none;width:196px;display:flex;flex-direction:column;align-items:center;gap:14px;padding:6px 0;background:none;border-radius:24px}
-.rdc .rdl{width:168px;height:168px;border-radius:50%;display:grid;place-items:center;font-size:44px;font-weight:800;letter-spacing:-.02em;color:#fff;background:#0e0e12;box-shadow:inset 0 0 0 2px hsl(var(--h) 60% 50% / .55);position:relative}
+.rdc{flex:none;width:150px;display:flex;flex-direction:column;align-items:center;gap:12px;padding:8px 0;background:none;border-radius:24px}
+.rdc .rdl{width:116px;height:116px;border-radius:50%;display:grid;place-items:center;font-size:32px;font-weight:800;letter-spacing:-.02em;color:#fff;background:#0e0e12;box-shadow:inset 0 0 0 2px hsl(var(--h) 60% 50% / .55);position:relative}
 .rdl,.rbig{overflow:hidden}.rdl img,.rbig img{position:absolute;inset:16%;width:68%;height:68%;object-fit:contain;z-index:1}.rdl img+em,.rbig img+em{display:none}.rdl em,.rbig em{font-style:normal}
 #rad .rbig{position:relative}
-.rdc b{font-size:22px;font-weight:700;max-width:196px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e1e1ea}
-.rdc small{font-size:17px;color:#8d8d99;margin-top:-8px}
+.rdc b{font-size:20px;font-weight:700;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e1e1ea}
+.rdc small{display:none}.rdc.on small{display:block;font-size:16px;font-weight:700;color:hsl(var(--h) 75% 65%);margin-top:-6px}
 .rdc.f{box-shadow:none!important;transform:scale(1.06)}.rdc.f .rdl{box-shadow:0 0 0 5px #fff}.rdc.f b{color:#fff}
 .rdc.on .rdl::after{content:"";position:absolute;right:10px;bottom:10px;width:34px;height:34px;border-radius:50%;background:hsl(var(--h) 70% 55%);box-shadow:0 0 0 5px #000}
 .eq{display:inline-flex;align-items:flex-end;gap:5px;height:34px}.eq i{width:7px;border-radius:3px;background:hsl(var(--h) 75% 60%);animation:eqb 1s ease-in-out infinite}
@@ -1880,9 +1880,11 @@ function setF(e){if(!e)return;if(F)F.classList.remove('f');F=e;e.classList.add('
   {const q=e.closest('#epsRow');if(q){const l=e.offsetLeft-q.offsetLeft;if(l<q.scrollLeft+8)q.scrollLeft=Math.max(0,l-8);else if(l+e.offsetWidth>q.scrollLeft+q.clientWidth-8)q.scrollLeft=l+e.offsetWidth-q.clientWidth+8}}
   const isX=e.classList.contains('xc');if(isX){const st=e.parentElement,its=[...st.children],k=its.indexOf(e);its.forEach(z=>z.classList.toggle('x',z===e));st.scrollLeft=k===0?0:k*((e.classList.contains('fx')?280:236)+26)}
   const st=isX?null:e.closest('.strip,.chl');if(st){const r=e.getBoundingClientRect(),p=st.getBoundingClientRect(),k=scale();if(st.classList.contains('chl')){if(p.bottom>innerHeight-10){st.style.height=Math.floor((innerHeight-24-p.top)/k)+'px'}const pb=Math.min(st.getBoundingClientRect().bottom,innerHeight-24);if(r.bottom>pb-40)st.scrollTop+=(r.bottom-pb+80)/k;if(r.top<p.top+20)st.scrollTop-=(p.top-r.top+80)/k}else{if(r.right>p.right-60)st.scrollLeft+=(r.right-p.right+120)/k;if(r.left<p.left+10)st.scrollLeft-=(p.left-r.left+60)/k}}
-  const inn=e.closest('.inner');if(inn){const box=inn.parentElement.getBoundingClientRect(),r=e.getBoundingClientRect(),k=scale();const cur=Number(inn.dataset.y||0);let y=cur;
-    const gr=e.closest('.grid');let br;if(gr){const r0=e.getBoundingClientRect();br={top:r0.top,bottom:r0.bottom};if(e.offsetTop<=gr.firstElementChild.offsetTop+5){const sec=gr.closest('.row')||gr.parentElement;br.top=Math.min(br.top,(sec.querySelector('h2,h3')||sec).getBoundingClientRect().top)}}else{const blk=e.closest('.row,.hero')||e;br=blk.getBoundingClientRect()}
-    if(e.closest('.hero'))y=0;else{if(br.bottom>box.bottom-30)y=cur-(br.bottom-box.bottom+60)/k;if(br.top<box.top+40)y=cur+(box.top-br.top+60)/k}
+  const inn=e.closest('.inner');if(inn){const cur=Number(inn.dataset.y||0);let y=cur;{const pe=inn.parentElement;if(pe.scrollTop)pe.scrollTop=0}
+    // posição pela montagem da página (não pelo que está na tela): animações e o zoom do foco não puxam a rolagem para o lado errado
+    const top0=x=>{let t=0;while(x&&x!==inn){t+=x.offsetTop;x=x.offsetParent;if(x&&!inn.contains(x)&&x!==inn){t-=inn.offsetTop;break}}return t},H=inn.parentElement.clientHeight;
+    const gr=e.closest('.grid');let bt,bb;if(gr){bt=top0(e);bb=bt+e.offsetHeight;if(e.offsetTop<=gr.firstElementChild.offsetTop+5){const sec=gr.closest('.row')||gr.parentElement;bt=Math.min(bt,top0(sec.querySelector('h2,h3')||sec))}}else{const blk=e.closest('.row,.hero')||e;bt=top0(blk);bb=bt+blk.offsetHeight}
+    if(e.closest('.hero'))y=0;else{if(bb+cur>H-30)y=H-60-bb;if(bt+y<40)y=60-bt}
     {const fr=inn.querySelector('.row');if(fr&&fr.contains(e)&&!inn.querySelector('.hero')&&!e.closest('.grid'))y=0}
     y=Math.min(0,y);inn.dataset.y=y;(window.glide?glide(inn,y):inn.style.transform=`translateY(${y}px)`)}
   }
