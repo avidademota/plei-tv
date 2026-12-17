@@ -65,7 +65,7 @@ function rgInfo(name){var fm=famInfo(name);if(fm)return fm;var z=String(name||''
    n = opções "Canal 1, Canal 2"; nm = opções com o nome do canal (ESPN, ESPN 2) */
 var FAM=[[/^cine ?sky\b/,'Cine Sky','sx'],[/^hbo max\b/,'HBO Max','n'],[/^paramount ?(plus|\+)/,'Paramount Plus','n'],[/^amazon( prime)?\b/,'Amazon Prime','n'],[/^(canal )?goat\b/,'GOAT','n'],[/^caz[eé]( ?tv)?\b/,'CazéTV','n'],[/^champions( league)?\b/,'Champions League','n'],
   [/^dazn\b/,'DAZN','n'],[/^disney ?(\+|plus)/,'Disney+','n'],[/^espn\b/,'ESPN','nm'],[/^history\b/,'History','nm'],[/^nba( pass)?( live)?\b/,'NBA','n'],[/^n ?sportes?\b/,'NSportes','n'],
-  [/^premiere\b/,'Premiere','nm'],[/^sportv\b/,'SporTV','nm'],[/^sportynet\b/,'SportyNET','n'],[/^tnt sports\b/,'TNT Sports','n'],[/^paulistao\b/,'Paulistão','n'],[/^ufc( fight pass)?\b/,'UFC Fight Pass','n']];
+  [/^premiere\b/,'Premiere','nm'],[/^sportv\b/,'SporTV','nm'],[/^sportynet\b/,'SportyNET','n'],[/^tnt sports\b/,'TNT Sports','n'],[/^paulistao\b/,'Paulistão','n'],[/^olympia( tv)?\b/,'Olympia TV','n'],[/^ufc( fight pass)?\b/,'UFC Fight Pass','n']];
 function famInfo(name){var r=String(name||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[()\-_.,&:]/g,' ').replace(/\s+/g,' ').trim();
   for(var i=0;i<FAM.length;i++){var m=r.match(FAM[i][0]);if(!m)continue;var rest=r.slice(m[0].length).trim(),d=rest.match(/\d+/),num=d?parseInt(d[0],10):0;
     var lab=FAM[i][2]==='sx'?(String(name).replace(/^\s*cine\s*sky\s*/i,'').replace(/\s*\b(19|20)\d{2}\b/g,'').trim()||'Principal'):FAM[i][2]==='nm'?FAM[i][1]+(rest?' '+rest.replace(/\b\w/g,function(c){return c.toUpperCase()}):''):(num?'Canal '+num:'Principal');
@@ -86,8 +86,8 @@ function dlPair(items,nameOf,put){var by={};items.forEach(function(x){var n=name
   Object.keys(by).forEach(function(k){var o=by[k];if(!o.d||!o.l)return;var net=String(nameOf(o.d)).trim();
     put(o.d,{net:net,rg:'Dublado',sub:'',fam:'dl',num:0,fv:k,ord:0});put(o.l,{net:net,rg:'Legendado',sub:'',fam:'dl',num:1,fv:k,ord:1,pair:o.d})})}
 /* mesmo canal com dois nomes na lista: vira um canal só, com as versões HD e HD² */
-var ALIAS=[[/^history channel\b/i,'History'],[/^h2\b/i,'History 2'],[/^discovery h ?& ?h\b/i,'Discovery Home & Health'],[/^id\s*[-–:]?\s*investigation discovery\b/i,'Investigation Discovery']],
-  ALIAS_MAIN=[/^history( 2)?\b(?! ?channel)/i,/^discovery home ?& ?health\b/i,/^investigation discovery\b/i];
+var ALIAS=[[/^history channel\b/i,'History'],[/^h2\b/i,'History 2'],[/^discovery h ?& ?h\b/i,'Discovery Home & Health'],[/^id\s*[-–:]?\s*investigation discovery\b/i,'Investigation Discovery'],[/^rede cnt\b/i,'CNT']],
+  ALIAS_MAIN=[/^history( 2)?\b(?! ?channel)/i,/^discovery home ?& ?health\b/i,/^investigation discovery\b/i,/^cnt\b/i];
 function chAlias(n){n=String(n||'');for(var i=0;i<ALIAS.length;i++)if(ALIAS[i][0].test(n))return {base:n.replace(ALIAS[i][0],ALIAS[i][1]),alt:true};
   for(i=0;i<ALIAS_MAIN.length;i++)if(ALIAS_MAIN[i].test(n))return {base:n,alt:false};return null}
 /* "Time A x Time B - 16:45": não é canal, é atalho de jogo; só o modo futebol usa */
@@ -109,7 +109,7 @@ const PC_RX=[
   ['religiosos',/religi|gospel|evang[eé]l|cat[oó]lic|igreja|aparecida|can[cç][aã]o nova|rede vida|s[eé]culo 21|\brit\b|rede internacional de tv|novo tempo|evangelizar|rede super|boas novas|pai eterno|tv universal|iurd|igreja mundial|rede mundial|tv nazar[eé]|imaculada|shalom|rede g[eê]nesis|tv g[eê]nesis|plenitude|ewtn|\btbn\b|daystar|god ?tv|hope channel|b[ií]blia|b[ií]blic|\bf[eé] ?tv\b|adventist|rede aleluia|tv mundial|crist[aã]|missionar|ora[cç][aã]o/i],
   ['infantil',/infantil|kids|crian|desenho|cartoon|nick|gloob|baby|disney ?(junior|jr|channel)|discovery k|zoomoo|tooncast|boomerang|play ?kids/i],
   ['noticias',/not[ií]cia|news|jornal|cnn|globo ?news|band ?news|record ?news|jovem ?pan|bloomberg|euronews|cnbc|al jazeera/i],
-  ['esportes',/esporte|sport|futebol|jogos|⚽|premiere|espn|combate|ppv|nba|nfl|ufc|dazn|f1|formula|copa|libertadores|paulist|brasileir|champions|premier league|la liga|bundesliga|serie a|golf|t[eê]nis|v[oô]lei|nosso futebol|canal goat|caz[eé] ?tv|\bcaz[eé]\b|prime ?video|amazon ?prime|amazon|disney ?\+|disney plus|\bmlb\b|nhl|campeonato|furac[aã]o|sportv|band ?sports|tnt sports|fight|luta|boxe/i],
+  ['esportes',/olympia|esporte|sport|futebol|jogos|⚽|premiere|espn|combate|ppv|nba|nfl|ufc|dazn|f1|formula|copa|libertadores|paulist|brasileir|champions|premier league|la liga|bundesliga|serie a|golf|t[eê]nis|v[oô]lei|nosso futebol|canal goat|caz[eé] ?tv|\bcaz[eé]\b|prime ?video|amazon ?prime|amazon|disney ?\+|disney plus|\bmlb\b|nhl|campeonato|furac[aã]o|sportv|band ?sports|tnt sports|fight|luta|boxe/i],
   ['docs',/document|discovery|history|hist[oó]ria|nat ?geo|national geographic|animal planet|investigation|curiosidade|smithsonian|a ?& ?e\b|food network|hgtv|tlc|home ?& ?health/i],
   ['musica',/m[uú]sica|music|mtv|vh1|\bbis\b|multishow|r[aá]dio|clipe|trace|kiss/i],
   ['filmes',/filme|s[eé]rie|cinema|telecine|\bhbo|\bmax\b|megapix|paramount|warner|\btnt\b|space|axn|universal|sony|\bfx\b|amc|star ?channel|studio|tcm|novela|cine|prime ?box|canal brasil|lifetime|comedy|adult swim|e!|sundance|film/i],
@@ -975,7 +975,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="brand"><svg class="bm" viewBox="0 0 2000 2000" aria-hidden="true"><g fill="currentColor"><rect x="186.67" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="625.12" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1063.58" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1502.03" y="155.11" width="311.3" height="1689.28" rx="155.65"/></g></svg>Plei</div>
   <h2>Quem vai assistir?</h2>
   <div class="profs" id="profs"></div>
-  <p class="who-hint">Plei TV 2.5.167</p>
+  <p class="who-hint">Plei TV 2.5.170</p>
 </section>
 <section class="layer" id="pin"></section>
 
