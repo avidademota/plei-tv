@@ -624,13 +624,13 @@ var sbusy=false;function shorts(){if(!TMK||sbusy||!items)return;sbusy=true;idb.g
   var L=items.filter(function(x){return x.k==='movie'});return Promise.all([1,2,3,4,5].map(function(pg){return tm('/discover/movie?with_runtime.gte=60&with_runtime.lte=100&sort_by=popularity.desc&page='+pg).catch(function(){return null})})).then(function(rs){
     var v=matchTm([].concat.apply([],rs.map(function(r){return (r&&r.results)||[]})),L,40);window.__SHORT=v;idb.set('short',{at:Date.now(),v:v});if(window.homeRefresh)homeRefresh()})}).catch(function(){}).then(function(){sbusy=false})}
 // home com a lista real: cada fileira sai do catálogo, do TMDB (em alta, gêneros, duração) e do que você assistiu nos dois aparelhos
-function home(){if(!items)return null;var BY=new Map(items.map(function(x){return [x.id,x]})),Y=new Date().getFullYear(),seen=function(x){try{return !!S.seen[x.id]}catch(e){return false}},
+function home(){if(!items)return null;var BY=new Map(items.map(function(x){return [x.id,x]})),Y=new Date().getFullYear(),seen=function(x){try{return !!window.__P.S.seen[x.id]}catch(e){return false}},
     H=(window.PleiSync&&PleiSync.histItems?PleiSync.histItems():[]),hs=new Set(H.map(function(h){return h.x.id})),used=new Set(),
     take=function(l,n){var o=[];for(var i=0;i<l.length&&o.length<n;i++){var x=l[i];if(!x||used.has(x.id)||seen(x)||hs.has(x.id))continue;used.add(x.id);o.push(x)}return o},
     ids=function(l){return (l||[]).map(function(i){return BY.get(i)}).filter(Boolean)},T10=window.__TOP10||{},G=window.__GEN||{movie:[],series:[]},
     hot=[];var tm=ids(T10['all:movie']),ts=ids(T10['all:series']);for(var i=0;i<10;i++){if(tm[i])hot.push(tm[i]);if(ts[i])hot.push(ts[i])}
   // gosto: gêneros do que foi assistido (e curtido) pesam mais
-  var gs={};['movie','series'].forEach(function(k){(G[k]||[]).forEach(function(g){var set=new Set(g.ids);H.forEach(function(h,j){if(set.has(h.x.id)){var w=(j<5?3:1);try{var r=S.seen[h.x.id];if(r&&r.like===true)w+=3;if(r&&r.like===false)w-=4}catch(e){}gs[k+'|'+g.n]=(gs[k+'|'+g.n]||0)+w}})})});
+  var gs={};['movie','series'].forEach(function(k){(G[k]||[]).forEach(function(g){var set=new Set(g.ids);H.forEach(function(h,j){if(set.has(h.x.id)){var w=(j<5?3:1);try{var r=window.__P.S.seen[h.x.id];if(r&&r.like===true)w+=3;if(r&&r.like===false)w-=4}catch(e){}gs[k+'|'+g.n]=(gs[k+'|'+g.n]||0)+w}})})});
   var gl=Object.keys(gs).filter(function(k){return gs[k]>0}).sort(function(a,b){return gs[b]-gs[a]}),glist=function(key){var a=key.split('|');return ids(((G[a[0]]||[]).filter(function(g){return g.n===a[1]})[0]||{}).ids)};
   var hero=take(hot,4);
   var mix=[];gl.slice(0,3).forEach(function(k){mix.push(glist(k))});var you=[];for(var j=0;j<20&&you.length<9;j++)mix.forEach(function(l){if(you.length<9){var z=take(l.slice(j,j+1),1);if(z.length)you.push(z[0])}});if(you.length<9)you=you.concat(take(hot,9-you.length));if(you.length<9)you=you.concat(take(items.filter(function(x){return x.rt>=60&&(Number(x.y)||0)>=Y-4}).sort(function(a,b){return b.rt-a.rt}),9-you.length));
@@ -767,7 +767,9 @@ function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function house(){return ld('plei.tv.house')}
 function rpc(fn,b){try{return window.PleiTV.rpc(fn,b)}catch(e){return Promise.reject(e)}}
 var AT=ld('plei.tv.sync.at')||'1970-01-01T00:00:00Z',PEND=ld('plei.tv.sync.pend')||{},ver=0;
-function pid(){try{return (S.prof&&S.prof.id)||'p1'}catch(e){return 'p1'}}
+// o estado da tela (S) fica fechado no app da TV; chega aqui por window.__P.S. Sem isso todo perfil caía no primeiro (p1)
+function St(){var P=window.__P;return (P&&P.S)||null}
+function pid(){var S=St();return (S&&S.prof&&S.prof.id)||'p1'}
 function PP(){var p=pid();return p&&p!=='p1'?p+'|':''}
 function on(){return !!house()&&!!window.PleiTV}
 // mapa id da lista -> título da TV (filmes e séries agrupados por versão)
@@ -804,7 +806,7 @@ var busy=null;function pull(){var H=house();if(!H)return Promise.resolve(null);i
 function seenMap(){var d=ld('plei.tv.d.seen.'+pid());return Object.assign({},(d&&d.v)||{})}
 function seenKey(x,m){var t=x.k==='movie'?'movie:':'series:',ids=(x.vers||[]).map(function(v){return String(v.id)}),has=ids.filter(function(i){return m[t+i]})[0];return t+(has||gid(x))}
 // leva o "visto" do celular para a TV (S.seen da tela)
-function applySeen(){try{if(typeof S==='undefined'||!S.seen||!window.__BY)return;if(S.fav)S.fav=new Set(favItems().map(function(o){return o.x.id}));var m=seenMap(),keep={};
+function applySeen(){try{var S=St();if(!S||!S.seen||!window.__BY)return;if(S.fav)S.fav=new Set(favItems().map(function(o){return o.x.id}));var m=seenMap(),keep={};
   Object.keys(m).forEach(function(k){var i=k.indexOf(':'),x=bySid(k.slice(i+1));if(!x)return;keep[x.id]=1;var r=S.seen[x.id]&&typeof S.seen[x.id]==='object'?S.seen[x.id]:{};r.like=m[k].like==null?null:m[k].like;r.sync=1;if(x.k==='series')r.all=true;S.seen[x.id]=r});
   Object.keys(S.seen).forEach(function(id){var r=S.seen[id];if(r&&r.sync&&!keep[id]){if(r.all)delete r.all;delete r.sync;if(!r.seas&&!r.eps)delete S.seen[id]}})}catch(e){}}
 function epsOf(x){var o=[];Object.keys(x.eps||{}).forEach(function(s){(x.eps[s]||[]).forEach(function(e){o.push({se:+s,e:e})})});return o}
@@ -1002,7 +1004,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="brand"><svg class="bm" viewBox="0 0 2000 2000" aria-hidden="true"><g fill="currentColor"><rect x="186.67" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="625.12" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1063.58" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1502.03" y="155.11" width="311.3" height="1689.28" rx="155.65"/></g></svg>Plei</div>
   <h2>Quem vai assistir?</h2>
   <div class="profs" id="profs"></div>
-  <p class="who-hint">Plei TV 2.5.175</p>
+  <p class="who-hint">Plei TV 2.5.177</p>
 </section>
 <section class="layer" id="pin"></section>
 
