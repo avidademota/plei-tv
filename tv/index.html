@@ -1024,7 +1024,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="brand"><svg class="bm" viewBox="0 0 2000 2000" aria-hidden="true"><g fill="currentColor"><rect x="186.67" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="625.12" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1063.58" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1502.03" y="155.11" width="311.3" height="1689.28" rx="155.65"/></g></svg>Plei</div>
   <h2>Quem vai assistir?</h2>
   <div class="profs" id="profs"></div>
-  <p class="who-hint">Plei TV 2.5.186</p>
+  <p class="who-hint">Plei TV 2.5.188</p>
 </section>
 <section class="layer" id="pin"></section>
 
@@ -1491,7 +1491,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .th svg{width:30px;height:30px}.th.dn svg{transform:rotate(180deg)}
 .th.f{background:#fff;color:#000}
 .dsub{position:absolute;left:120px;right:0;bottom:46px}.dsubc{bottom:auto;top:100%}.dsubc:empty{display:none}
-.dsub2{position:absolute;left:120px;right:0;top:100%}#det.dlow .dw,#det.dlow .dsub,#det.dlow .dsub2{transform:translateY(calc(-1 * var(--d2,420px)))}
+.dsub2{position:absolute;left:120px;right:0;top:100%}#det.dlow .dw,#det.dlow .dsub,#det.dlow .dsub2{transform:translateY(calc(-1 * var(--d2,420px)))}#det.dlow1 .dw,#det.dlow1 .dsub,#det.dlow1 .dsub2{transform:translateY(calc(-1 * var(--d1,0px)))}
 .seenx{display:inline-flex;align-items:center;gap:8px;border-radius:999px}.seenx.open{background:rgb(255 255 255 / .1);padding-right:8px;animation:sxo .18s ease-out}
 .sx{height:68px;padding:0 28px;border-radius:999px;font-size:24px;font-weight:800;color:#fff;white-space:nowrap}.sx.f{background:#fff;color:#000;box-shadow:none!important;transform:none}
 @keyframes sxo{from{clip-path:inset(0 100% 0 0 round 999px)}to{clip-path:inset(0 0 0 0 round 999px)}}
@@ -1919,7 +1919,7 @@ try{Object.defineProperty(window,'__curProf',{get:()=>S.prof,configurable:true})
 // ---------- foco e navegação espacial ----------
 let F=null;
 function focusables(){const Q=document.querySelector('#cwq.on');if(Q)return [...Q.querySelectorAll('[data-f]')];const L=$('#'+S.layer);return [...L.querySelectorAll('[data-f]')].filter(e=>e.offsetParent!==null&&!e.closest('.view:not(.on)')&&!e.closest('.pcfg:not(.on)'))}
-function setF(e){if(!e)return;if(F)F.classList.remove('f');F=e;e.classList.add('f');detPre(e);{const dt=e.closest&&e.closest('#det');if(dt){const d2=dt.querySelector('.dsub2');if(d2)dt.style.setProperty('--d2',(d2.offsetHeight+70)+'px');dt.classList.toggle('dlow',!!e.closest('.dsub2'))}}if(e.closest('#chl'))S.__c2=e;
+function setF(e){if(!e)return;if(F)F.classList.remove('f');F=e;e.classList.add('f');detPre(e);{const dt=e.closest&&e.closest('#det');if(dt){const d2=dt.querySelector('.dsub2');if(d2)dt.style.setProperty('--d2',(d2.offsetTop+d2.offsetHeight+70-dt.clientHeight)+'px');dt.classList.toggle('dlow',!!e.closest('.dsub2'));dt.classList.toggle('dlow1',!e.closest('.dsub2')&&!!e.closest('.dsub')&&!!dt.style.getPropertyValue('--d1'))}}if(e.closest('#chl'))S.__c2=e;
   const rail=$('#rail');if(rail)rail.classList.toggle('open',S.layer==='app'&&!!e.closest('.rail'));if(window.__railLg)__railLg(S.layer==='app'&&!!e.closest('.rail'));
   {const g=e.closest('#gl');if(g){const t=e.offsetTop-g.offsetTop;if(t<g.scrollTop+40)g.scrollTop=Math.max(0,t-60);else if(t+e.offsetHeight>g.scrollTop+g.clientHeight-10)g.scrollTop=t+e.offsetHeight-g.clientHeight+20}}
   {const q=e.closest('.sdsc');if(q){const it=[...q.children],k=it.indexOf(e),L=x=>x.offsetLeft-it[0].offsetLeft;let st=it.findIndex(x=>L(x)>=q.scrollLeft-1);if(k<st)st=k;while(st<k&&L(e)+e.offsetWidth-L(it[st])>q.clientWidth-16)st++;q.scrollLeft=L(it[st])}}
@@ -2393,8 +2393,12 @@ function drawDet(ask){if(window.PleiSync)PleiSync.applySeen();const x=S.det,isS=
   <div class="dsub">${isS?`<h3>Episódios <span class="seas">${seas.map(n=>`<button class="chip ${S.season===n?'on':''}" data-f data-sea="${n}" style="${S.season===n?'background:var(--se);border-color:var(--se);color:#00211c':''}">T${n}</button>`).join('')}</span></h3><div class="strip">${x.real&&!eps.length?`<p class="dwait">${x.__ok?'Nenhum episódio nessa temporada.':'Carregando episódios…'}</p>`:''}${eps.map(e=>`<button class="ep" data-f data-play="${x.id}" ${e.id?`data-ep="${e.id}"`:''} style="--h:${x.h+e.n*7}"><b>E${e.n} · ${esc(e.t!=null?String(e.t).replace(/^.*?\bS\d+\s*E\d+\s*[-–:]?\s*/i,'')||'Episódio '+e.n:['Primeiro turno','Código azul','Plantão dobrado','Sem leito','Visita','Alta','Madrugada','Último turno'][e.n-1])}</b><small>${e.d!=null?esc(e.d||''):'4'+e.n+' min'}${e.ok?' · assistido':''}</small>${e.ok?`<span class="ok">${ic('check',24)}</span>`:''}</button>`).join('')}</div>`
     :''}</div>${isS&&cast.length?`<div class="dsub2"><h3>Elenco e criação</h3><div class="strip">${cast.map(c=>`<button class="cast ${c.dir?'dir':''}" data-f style="--h:${hue(c.n)}"><i>${c.img?`<img src="${esc(c.img)}" alt="" onerror="this.remove()">`:''}${esc(c.n.split(' ').map(w=>w[0]).join('').slice(0,2))}</i>${esc(c.n)}<small>${esc(c.r||'')}</small></button>`).join('')}</div></div>`:''}<div class="dsub ${isS?'dsubc':''}">${!isS?(cast.length?`<h3>Elenco e direção</h3><div class="strip">${cast.map(c=>`<button class="cast ${c.dir?'dir':''}" data-f style="--h:${hue(c.n)}"><i>${c.img?`<img src="${esc(c.img)}" alt="" onerror="this.remove()">`:''}${esc(c.n.split(' ').map(w=>w[0]).join('').slice(0,2))}</i>${esc(c.n)}<small>${esc(c.r||'')}</small></button>`).join('')}</div>`:x.real&&!x.__ok?`<h3>Elenco e direção</h3><p class="dwait">Carregando…</p>`:''):''}</div>`;
   {const sy=$('#det .syn'),sm=$('#det .synm');if(sy&&sm&&sy.scrollHeight>sy.clientHeight+2)sm.hidden=false;const dp=$('#det .dpo'),di=$('#det .dinf');if(dp&&di){/* o pôster mantém o tamanho da primeira abertura, mesmo quando os dados chegam depois */const pw=x.__pw||Math.round(di.offsetHeight*2/3);x.__pw=pw;dp.style.setProperty('--pw',pw+'px');dp.style.height=Math.round(pw*1.5)+'px';dp.style.alignSelf='flex-start'}
-    /* filme com título/sinopse longos: o elenco não cabe embaixo, então vai para baixo da tela e sobe ao descer (igual às séries) */
-    const ds=[...document.querySelectorAll('#det .dsub')].find(d=>d.querySelector('.cast')),ac=$('#det .acts');if(!isS&&ds&&ac&&ds.getBoundingClientRect().top<ac.getBoundingClientRect().bottom+40)ds.className='dsub2'}
+    /* a primeira fileira (episódios na série, elenco no filme) fica sempre com respiro abaixo dos botões: com título/sinopse longos ela desce o necessário
+       e, se passar da tela, a ficha sobe só o que falta quando o foco entra nela */
+    const dt=$('#det'),ds=[...dt.querySelectorAll('.dsub')].find(d=>!d.classList.contains('dsubc')&&d.children.length),ac=$('#det .acts');dt.style.removeProperty('--d1');
+    if(ds&&ac){const dr=dt.getBoundingClientRect(),k=(dr.height/dt.offsetHeight)||1,H=dt.offsetHeight,need=Math.round((ac.getBoundingClientRect().bottom-dr.top)/k+64),cur=Math.round((ds.getBoundingClientRect().top-dr.top)/k);
+      if(cur<need){ds.style.top=need+'px';ds.style.bottom='auto'}const bot=(ds.getBoundingClientRect().bottom-dr.top)/k,over=Math.round(bot-(H-46));if(over>0)dt.style.setProperty('--d1',over+'px');
+      const d2=dt.querySelector('.dsub2');if(d2&&bot+60>H)d2.style.top=Math.round(bot+60)+'px'}}
   setF(ask&&sr&&sr.like==null?$('#det [data-like="1"]'):$('#det [data-play]'))}
 // lembra onde você estava (fileira, item, rolagem) para voltar exatamente ali
 function savePos(){const inn=F&&F.closest&&F.closest('.view.on .inner');if(!inn){S.backPos=null;return}const r=F.closest('.row'),rows=[...inn.querySelectorAll('.row')],st=F.closest('.strip');
