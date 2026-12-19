@@ -819,7 +819,7 @@ function epDone(ep){var p=ep&&get('e'+ep.id);return !!(p&&p.done)}
 // ---------- histórico e "continuar assistindo" ----------
 function hist(x,ep,se){if(!x||!x.real||!on())return;var key='hist.'+pid(),d=ld('plei.tv.d.'+key),l=((d&&d.v)||[]).slice(),id=gid(x),t=x.k;
   var old=l.filter(function(h){return h.t===t&&(x.vers||[]).some(function(v){return String(v.id)===String(h.id)})})[0]||{};
-  l=[Object.assign({},old,{t:t,id:old.id||id,at:Date.now(),n:x.t,img:x.img||''},ep?{ep:String(ep.id),se:se,en:ep.n}:{})].concat(l.filter(function(h){return h!==old})).slice(0,80);putRow(key,l)}
+  l=[Object.assign({},old,{t:t,id:old.id||id,at:Date.now(),rm:0,n:x.t,img:x.img||''},ep?{ep:String(ep.id),se:se,en:ep.n}:{})].concat(l.filter(function(h){return h!==old})).slice(0,80);putRow(key,l)}
 // favoritos de filmes e séries: a mesma lista do celular (linha favs.<perfil>), nos dois sentidos
 function favData(){var d=ld('plei.tv.d.favs.'+pid());return Object.assign({live:[],movie:[],series:[]},(d&&d.v)||{})}
 function favItems(){var f=favData(),o=[],s={};['movie','series'].forEach(function(t){(f[t]||[]).forEach(function(e){var x=bySid(e.id);if(x&&!s[x.id]){s[x.id]=1;o.push({x:x,at:e.at||0})}})});return o.sort(function(a,b){return b.at-a.at})}
@@ -827,7 +827,7 @@ function favToggle(x){if(!x||!x.real)return false;var f=favData(),t=x.k==='movie
   if(has)l=l.filter(function(e){return ids.indexOf(String(e.id))<0});else l.unshift({id:gid(x),n:x.t,img:x.img||'',at:Date.now()});f[t]=l;putRow('favs.'+pid(),f);return !has}
 function mins(s){return Math.max(1,Math.round(s/60))}
 function cw(kind){var d=ld('plei.tv.d.hist.'+pid()),l=(d&&d.v)||[],out=[],seenIds={};
-  l.forEach(function(h){if(out.length>=12||(kind!=='all'&&h.t!==kind))return;var x=bySid(h.id);if(!x||seenIds[x.id])return;
+  l.forEach(function(h){if(out.length>=12||(kind!=='all'&&h.t!==kind)||h.rm||Date.now()-(h.at||0)>30*864e5)return;var x=bySid(h.id);if(!x||seenIds[x.id])return;
     if(x.k==='movie'){var p=get('m'+h.id);if(!p||p.done||p.pos<30)return;seenIds[x.id]=1;out.push([x.id,p.pos/p.dur,'Parou em '+mins(p.pos)+' min'])}
     else{var best=null,I=idx();Object.keys(I.ep).forEach(function(eid){var z=I.ep[eid];if(!(x.vers||[]).some(function(v){return String(v.id)===z.s}))return;var p=parse(z.o);if(p&&(!best||p.at>best.p.at))best={eid:eid,p:p}});
       if(!best&&!h.ep)return;var p2=best?best.p:null,lab=h.ep&&best&&best.eid===h.ep&&h.se!=null?'T'+h.se+' E'+h.en:'';seenIds[x.id]=1;
@@ -1002,7 +1002,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="brand"><svg class="bm" viewBox="0 0 2000 2000" aria-hidden="true"><g fill="currentColor"><rect x="186.67" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="625.12" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1063.58" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1502.03" y="155.11" width="311.3" height="1689.28" rx="155.65"/></g></svg>Plei</div>
   <h2>Quem vai assistir?</h2>
   <div class="profs" id="profs"></div>
-  <p class="who-hint">Plei TV 2.5.173</p>
+  <p class="who-hint">Plei TV 2.5.175</p>
 </section>
 <section class="layer" id="pin"></section>
 
