@@ -689,8 +689,10 @@ function awards(){var B=window.__BY;if(!B)return [];var sh=shared(),out=[],seen=
     if(m&&m.n>0)a={k:m.k||'oscar',n:m.n,lab:m.l||'',cats:m.cats||[]};else if(s&&s[0]>0){var ks=String(s[2]||'').split(',').filter(Boolean);a={k:ks[0]||'oscar',n:s[0],lab:s[1]||'',cats:String(s[3]||'').split(',').filter(Boolean)}}
     if(a){if(!a.lab)a.lab=a.n+' prêmio'+(a.n>1?'s':'');seen[x.id]=1;out.push({x:x,a:a})}});return out.sort(function(a,b){return b.a.n-a.a.n})}
 // procura premiados aos poucos (dos mais novos para os mais antigos), sem gastar a cota do OMDb de uma vez
-var scanning=0;function awScan(n,cb){if(scanning||!OMK||!TMK||!window.__BY)return;var todo=[];window.__BY.forEach(function(x){if(x.real&&x.img&&!AWM[x.id])todo.push(x)});
-  todo.sort(function(a,b){return (b.y||0)-(a.y||0)||(b.add||0)-(a.add||0)});todo=todo.slice(0,n||40);if(!todo.length)return;scanning=1;var i=0,k=0;
+// pri: títulos a conferir primeiro. No infantil vão os desenhos/família/infantil, assim os premiados dela ficam salvos (AWM) e aparecem na hora
+var scanning=0;function awScan(n,cb,pri){if(scanning||!OMK||!TMK||!window.__BY)return;var todo=[];window.__BY.forEach(function(x){if(x.real&&x.img&&!AWM[x.id])todo.push(x)});
+  todo.sort(function(a,b){return (b.y||0)-(a.y||0)||(b.add||0)-(a.add||0)});
+  var p0=(pri||[]).filter(function(x){return x&&x.real&&x.img&&!AWM[x.id]}),ps=new Set(p0.map(function(x){return x.id}));todo=p0.concat(todo.filter(function(x){return !ps.has(x.id)})).slice(0,Math.max(n||40,p0.length));if(!todo.length)return;scanning=1;var i=0,k=0;
   function w(){if(i>=todo.length)return Promise.resolve();var x=todo[i++];return detail(x).catch(function(){}).then(function(){if(++k%10===0&&cb)cb();return w()})}
   Promise.all([w(),w(),w()]).then(function(){scanning=0;awCats();if(cb)cb()})}
 // categorias pelo Wikidata (código do IMDb)
@@ -1060,7 +1062,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="brand"><svg class="bm" viewBox="0 0 2000 2000" aria-hidden="true"><g fill="currentColor"><rect x="186.67" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="625.12" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1063.58" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1502.03" y="155.11" width="311.3" height="1689.28" rx="155.65"/></g></svg>Plei</div>
   <h2>Quem vai assistir?</h2>
   <div class="profs" id="profs"></div>
-  <p class="who-hint">Plei TV 2.5.221</p>
+  <p class="who-hint">Plei TV 2.5.224</p>
 </section>
 <section class="layer" id="pin"></section>
 
@@ -2106,7 +2108,8 @@ const AWL=()=>window.__VOD&&window.PleiVod&&PleiVod.awards?PleiVod.awards():T.fi
 S.aw={f:'all',p:'',c:'',d:'',o:'aw',u:false};S.awOpen='';
 // premiados novos chegando: redesenha a página (ou a home) quando você para de navegar
 window.awRefresh=()=>calm('aw',()=>{if(S.layer!=='app')return;if(S.view==='awards')drawAw();else if(S.view==='home')homeRefresh()},800);
-function drawAw(){if(window.__VOD&&window.PleiVod&&PleiVod.awScan&&!S.awScanned){S.awScanned=1;PleiVod.awScan(80,()=>window.awRefresh&&awRefresh())}const A=S.aw,o=S.awOpen,PZ={oscar:'Oscar',emmy:'Emmy',globo:'Globo de Ouro'},OD={aw:'Prêmios',az:'Alfabética',new:'Mais recentes',old:'Mais antigos',ir:'Notas'},DC={'2020':'Anos 20','2010':'Anos 10','old':'Antes de 2010'};
+const kidAwPri=()=>kidOn()?((window.__HR||{}).kids||[]):null;
+function drawAw(){if(window.__VOD&&window.PleiVod&&PleiVod.awScan&&!S.awScanned){S.awScanned=1;PleiVod.awScan(80,()=>window.awRefresh&&awRefresh(),kidAwPri())}const A=S.aw,o=S.awOpen,PZ={oscar:'Oscar',emmy:'Emmy',globo:'Globo de Ouro'},OD={aw:'Prêmios',az:'Alfabética',new:'Mais recentes',old:'Mais antigos',ir:'Notas'},DC={'2020':'Anos 20','2010':'Anos 10','old':'Antes de 2010'};
   const ok=i=>(A.f==='all'||i.x.k===A.f)&&(!A.p||i.a.k===A.p)&&(!A.c||i.a.cats.includes(A.c))&&(!A.u||!S.seen[i.x.id])&&(!A.d||(A.d==='old'?i.x.y<2010:i.x.y>=+A.d&&i.x.y<+A.d+10));
   const im=x=>parseFloat(String(x.im||'0').replace(',','.'))||0,srt=(a,b)=>A.o==='az'?a.x.t.localeCompare(b.x.t,'pt'):A.o==='new'?b.x.y-a.x.y:A.o==='old'?a.x.y-b.x.y:A.o==='ir'?im(b.x)-im(a.x):b.a.n-a.a.n||im(b.x)-im(a.x);
   const won=AWL().filter(ok).sort(srt),any=A.f!=='all'||A.p||A.c||A.d||A.o!=='aw'||A.u;
@@ -2262,7 +2265,9 @@ function radAct(a){const n=RADIOS.length;if(a==='prev'||a==='next'){S.radio=(S.r
 function radClose(){layer('app');go(S.view);rdHomeUp();rdPill();if(!retPos()||!F){const n=(S.view==='home'&&($(`#homeIn [data-radio="${S.radio}"]`)||$('#homeIn [data-radio]')))||$('#rail .rdrl')||$('#rail .rl.cur');n&&setF(n)}}
 const homeCh=()=>{let l=(window.PleiLive&&PleiLive.on&&S.chFav.size?[...S.chFav]:CH.slice(0,6).map((_,i)=>i)).filter(i=>CH[i]);if(kidOn()){l=l.filter(kidChOk);if(!l.length)l=CH.map((_,i)=>i).filter(kidChOk).slice(0,6)}return l.map(i=>[CH[i],i])};
 function drawHome(){if(window.PleiLive&&PleiLive.on){PleiLive.applyProf(S,PROF);setTimeout(()=>PleiLive.epgFor(homeCh().map(x=>x[1]).concat(S.chPin!=null?[S.chPin]:[])),50)}if(window.PleiSync)PleiSync.applySeen();rdLoad();
-  if(kidOn()){const r=PleiKid.notice();if(r){PleiKid.seen(r);setTimeout(()=>toast(`${r.n} foi liberado${r.by?' por '+r.by:''}`),700)}if(window.PleiVod&&PleiVod.ageScan&&!S.ageSc){S.ageSc=1;setTimeout(()=>PleiVod.ageScan(250,()=>{S.ageSc=0;window.homeRefresh&&homeRefresh()},((window.__HR||{}).kids||[]).slice(0,120)),3000)}}const x=S.hero,unseen=T.filter(z=>!S.seen[z.id]);const R=window.__VOD&&window.PleiVod&&PleiVod.home?(window.__HR=PleiVod.home()):null;
+  if(kidOn()){const r=PleiKid.notice();if(r){PleiKid.seen(r);setTimeout(()=>toast(`${r.n} foi liberado${r.by?' por '+r.by:''}`),700)}if(window.PleiVod&&PleiVod.ageScan&&!S.ageSc){S.ageSc=1;setTimeout(()=>PleiVod.ageScan(250,()=>{S.ageSc=0;window.homeRefresh&&homeRefresh()},((window.__HR||{}).kids||[]).slice(0,120)),3000)}
+    // premiados do infantil: confere em segundo plano os desenhos/família/infantil uma vez; fica salvo na TV
+    if(window.PleiVod&&PleiVod.awScan&&!S.kidAw){S.kidAw=1;setTimeout(()=>PleiVod.awScan(0,()=>window.awRefresh&&awRefresh(),kidAwPri()),25000)}}const x=S.hero,unseen=T.filter(z=>!S.seen[z.id]);const R=window.__VOD&&window.PleiVod&&PleiVod.home?(window.__HR=PleiVod.home()):null;
   $('#homeIn').innerHTML=`<div class="hcar hero" id="hero"${HS().length?'':' style="display:none"'}><div class="htrack" id="htrack" style="transform:translateX(${-hcI*(1500+28)}px)">${HS().map(hcHtml).join('')}</div><div class="hdots" id="hdots">${HS().map((_,j)=>`<i class="${j===hcI?'on':''}"></i>`).join('')}</div></div>
   <div class="rows">${cwRow(window.__VOD&&window.PleiSync?PleiSync.cw('all'):CWDEMO)}
   ${row('Seus canais',homeCh().map(([c,i])=>`<button class="lc" data-f data-live="${i}" style="--h:${c.h};--k:var(--tv)">${window.lcImg?lcImg(c):''}<span class="lv"><i></i>${c.n} · ${esc(c.name)}</span><b>${esc(/^ao vivo/i.test(c.now.split(' · ')[0]||'')?c.name:c.now.split(' · ')[0])}</b><small>${esc(c.now.split(' · ')[1]||'Ao vivo agora')}</small><span class="pb"><i style="width:${c.p*100}%"></i></span></button>`).join(''))}
