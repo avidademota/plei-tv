@@ -547,7 +547,8 @@ function titles(t,cats,list){var cn={};(cats||[]).forEach(function(c){cn[String(
 var R=null,items=null,loaded=false;
 function deliver(it){items=it;var svc={};Object.keys(SVK).forEach(function(n){svc[SVK[n]]={movie:[],series:[]}});
   it.slice().sort(function(a,b){return b.add-a.add}).forEach(function(x){var k=SVK[x.st];if(k)svc[k][x.k].push(x.id)});
-  if(R)R.vodReady(it,svc,!loaded);loaded=true;top10(svc);setTimeout(origs,4000);setTimeout(genres,9000);setTimeout(rated,11000);setTimeout(shorts,14000)}
+  var PF=window.__PROVF;if(PF)provMerge(svc,PF);SVL=svc;
+  if(R)R.vodReady(it,svc,!loaded);loaded=true;top10(svc);setTimeout(provFill,16000);setTimeout(origs,4000);setTimeout(genres,9000);setTimeout(rated,11000);setTimeout(shorts,14000)}
 // TMDB (chave que vem do celular): top 10 por streaming e dados dos destaques
 var TMK=String((dv('keys')||{}).tmdb||'').trim();
 function tm(path){if(!TMK)return Promise.reject(new Error('sem tmdb'));var v3=/^[a-f0-9]{32}$/i.test(TMK);
@@ -636,6 +637,15 @@ var rbusy=false;function rated(){if(!TMK||rbusy||!items)return;rbusy=true;idb.ge
     jobs.push(function(){return Promise.all([1,2,3,4,5].map(function(pg){return tm('/discover/'+k[1]+'?sort_by=vote_average.desc&vote_count.gte='+k[2]+'&page='+pg).catch(function(){return null})})).then(function(rs){
       out[k[0]]=matchTm([].concat.apply([],rs.map(function(r){return (r&&r.results)||[]})),L,60,out.r)})})});
   return jobs.reduce(function(p,j){return p.then(j)},Promise.resolve()).then(function(){window.__RATED=out;idb.set('rated',{at:Date.now(),v:out});if(window.homeRefresh)homeRefresh()})}).catch(function(){}).then(function(){rbusy=false})}
+// streamings completados pelo TMDB: o servidor só separa por streaming parte do catálogo (em filmes, quase nada).
+// O TMDB diz onde cada título está no Brasil; cruzado com a lista, completa cada streaming. 1x por semana
+var SVL=null,pfBusy=false;
+function provMerge(svc,PF){Object.keys(PF).forEach(function(k){if(!svc[k])return;['movie','series'].forEach(function(kind){var a=svc[k][kind],h=new Set(a);(PF[k][kind]||[]).forEach(function(i){if(!h.has(i)){h.add(i);a.push(i)}})})})}
+function provFill(){if(!TMK||pfBusy||!items)return;pfBusy=true;idb.get('provf').then(function(c){if(c&&c.v){window.__PROVF=c.v;if(SVL&&!SVL.__pf){SVL.__pf=1;provMerge(SVL,c.v);if(R)R.vodReady(items,SVL,false)}}if(c&&Date.now()-c.at<7*864e5){pfBusy=false;return}
+  var out={},jobs=[];Object.keys(PROV).forEach(function(k){out[k]={movie:[],series:[]};['movie','series'].forEach(function(kind){var L=items.filter(function(x){return x.k===kind}),tt=kind==='movie'?'movie':'tv';
+    jobs.push(function(){return Promise.all([1,2,3,4,5].map(function(pg){return tm('/discover/'+tt+'?watch_region=BR&with_watch_providers='+PROV[k]+'&with_watch_monetization_types=flatrate&sort_by=popularity.desc&page='+pg).catch(function(){return null})})).then(function(rs){
+      out[k][kind]=matchTm([].concat.apply([],rs.map(function(r){return (r&&r.results)||[]})),L,100)})})})});
+  return jobs.reduce(function(p,j){return p.then(j)},Promise.resolve()).then(function(){window.__PROVF=out;idb.set('provf',{at:Date.now(),v:out});if(SVL){provMerge(SVL,out);if(R)R.vodReady(items,SVL,false)}})}).catch(function(){}).then(function(){pfBusy=false})}
 // filmes curtos (1h a 1h40) para "Cabe na sua noite": TMDB por duração, cruzado com a lista; junto com os gêneros, 1x por semana
 var sbusy=false;function shorts(){if(!TMK||sbusy||!items)return;sbusy=true;idb.get('short').then(function(c){if(c&&c.v)window.__SHORT=c.v;if(c&&Date.now()-c.at<7*864e5){sbusy=false;return}
   var L=items.filter(function(x){return x.k==='movie'});return Promise.all([1,2,3,4,5].map(function(pg){return tm('/discover/movie?with_runtime.gte=60&with_runtime.lte=100&sort_by=popularity.desc&page='+pg).catch(function(){return null})})).then(function(rs){
@@ -1062,7 +1072,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="brand"><svg class="bm" viewBox="0 0 2000 2000" aria-hidden="true"><g fill="currentColor"><rect x="186.67" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="625.12" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1063.58" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1502.03" y="155.11" width="311.3" height="1689.28" rx="155.65"/></g></svg>Plei</div>
   <h2>Quem vai assistir?</h2>
   <div class="profs" id="profs"></div>
-  <p class="who-hint">Plei TV 2.5.226</p>
+  <p class="who-hint">Plei TV 2.5.228</p>
 </section>
 <section class="layer" id="pin"></section>
 
@@ -2085,7 +2095,9 @@ const fxrow=l=>kidL(l).map((x,i)=>`<button class="xc fx ${i===0?'x':''}" data-f 
 function fxFill(l){if(!window.PleiVod||!PleiVod.info)return;l.forEach(x=>PleiVod.info(x).then(d=>{const b=$(`#svcIn [data-fx="${x.id}"]`);if(!b||!d)return;if(d.bd)b.querySelector('.fxb').style.backgroundImage=`url("${d.bd}")`;if(d.ov)b.querySelector('.fxs').textContent=d.ov;
   if(d.gn&&!x.g){x.g=d.gn.split(',')[0];b.querySelector('.fxm').innerHTML=fxMeta(x)}}))}
 const xrow=l=>kidL(l).map((o,i)=>{const x=o.x||o,lab=o.tag||'',tc=o.tc||'';return `<button class="xc ${i===0?'x':''}" data-f data-open="${x.id}" data-hero="${x.id}" style="--h:${x.h};--k:${x.k==='movie'?'var(--mv)':'var(--se)'}">${lab?`<span class="tag ${tc}">${esc(lab)}</span>`:''}<span class="kind"><i></i>${lab?esc(lab):(x.k==='movie'?'Filme':'Série')+' · '+x.y}</span>${x.img?`<img class="poi" data-src="${esc(x.img)}" alt="" decoding="async" onerror="this.remove()">`:''}<span class="xp">${esc(x.t)}</span><span class="xi"><b>${esc(x.t)}</b><small>${ci(x.ci,'sm')}${esc((x.real?[x.y,x.g,x.im?'Nota '+x.im:'']:[x.g,x.d,'IMDb '+x.im]).filter(Boolean).join(' · '))}</small><p>${esc(x.syn)}</p></span></button>`}).join('');
-const row=(t,body,cls='',sub='',btn='')=>!body?'':`<section class="row ${cls}"><h3>${hIc(t)}${t}${sub?`<small>${sub}</small>`:''}${btn}</h3><div class="strip">${body}</div></section>`;
+// fileira sem nenhum título de verdade (ex.: tudo bloqueado no infantil, sobrando só o "Ver mais") não aparece
+const rowHas=b=>!!b&&/data-f/.test(b.replace(/<button class="vmore"[\s\S]*?<\/button>/g,''));
+const row=(t,body,cls='',sub='',btn='')=>!rowHas(body)?'':`<section class="row ${cls}"><h3>${hIc(t)}${t}${sub?`<small>${sub}</small>`:''}${btn}</h3><div class="strip">${body}</div></section>`;
 // ---------- primeiro impacto: carrossel ----------
 // destaque: no infantil sai dos "mais queridos" (os em alta da semana quase nunca são para criança e o carrossel ficava vazio)
 const heroL=()=>{const R=window.__VOD&&window.__HR;if(!R)return null;if(kidOn()){const l=kidL(R.kids||[]);return l.length?l.slice(0,4):kidL(R.you||[]).slice(0,4)}return kidL(R.hero||[])};
@@ -2175,7 +2187,7 @@ window.__P2={vodReady:(items,svc,first)=>{if(!window.__VOD)T.forEach(x=>{x.demo=
   WATCH.movie.length=0;WATCH.series.length=0;NEWEP.length=0;PleiVod.newest(T,'series').slice(0,10).forEach(x=>NEWEP.push([x.id,'Novidade']));SVC.forEach(s=>{const v=svc[s[0]]||{movie:[],series:[]};s[3]=v.movie;s[4]=v.series});
   if(first&&S.layer==='app'&&['movie','series','svc','movall','serall','estall','newall'].includes(S.view))go(S.view)}};if(window.PleiVod&&PleiVod.on)PleiVod.bind(window.__P2);
 function drawMov(kind='movie'){S.kind=kind;const isS=kind==='series',sug=sugOf(kind).slice(0,9),all=isS?'serall':'movall';
-  $('#movIn').innerHTML=`<h2>${isS?'Séries':'Filmes'}</h2><div class="rows">${cwRow(window.__VOD&&window.PleiSync?PleiSync.cw(kind):WATCH[kind],'cwx')}${row('Streamings',SVC.filter(sv=>svcList(sv,kind).length).map(svcBox).join(''),'svr')}${isS?row('Novos episódios',newEp().map(([id,t])=>po(byId(id),t,'nw')).join('')+`<button class="vmore" data-f data-vm="newall"><span>${ic('chev',40)}</span><b>Ver mais</b></button>`):row('Estreias',estr().slice(0,10).map(x=>po(x)).join('')+`<button class="vmore" data-f data-vm="estall"><span>${ic('chev',40)}</span><b>Ver mais</b></button>`,'estr')}${row('Sugestões para você',sug.map(x=>po(x)).join('')+`<button class="vmore" data-f data-vm="${all}"><span>${ic('chev',40)}</span><b>Ver mais</b></button>`)}${top10Row(kind)}${genRows(kind)}</div>${TOTOP}`;
+  $('#movIn').innerHTML=`<h2>${isS?'Séries':'Filmes'}</h2><div class="rows">${cwRow(window.__VOD&&window.PleiSync?PleiSync.cw(kind):WATCH[kind],'cwx')}${row('Streamings',SVC.filter(sv=>{const l=svcList(sv,kind);return kidOn()?kidL(l.map(byId).filter(Boolean)).length>=4:l.length}).map(svcBox).join(''),'svr')}${isS?row('Novos episódios',newEp().map(([id,t])=>po(byId(id),t,'nw')).join('')+`<button class="vmore" data-f data-vm="newall"><span>${ic('chev',40)}</span><b>Ver mais</b></button>`):row('Estreias',estr().slice(0,10).map(x=>po(x)).join('')+`<button class="vmore" data-f data-vm="estall"><span>${ic('chev',40)}</span><b>Ver mais</b></button>`,'estr')}${row('Sugestões para você',sug.map(x=>po(x)).join('')+`<button class="vmore" data-f data-vm="${all}"><span>${ic('chev',40)}</span><b>Ver mais</b></button>`)}${top10Row(kind)}${genRows(kind)}</div>${TOTOP}`;
   $('#movIn').dataset.y=0;$('#movIn').style.transform=''}
 // catálogo aberto: vai carregando mais conforme desce (no app real, páginas da categoria da lista)
 function svcPool(k){const kind=S.kind||'movie',sv=SVC.find(z=>z[0]===k)||SVC[0],own=kidL(svcList(sv,kind).map(byId).filter(Boolean));if(S.svcSl&&S.svcSl!=='all')return svcSlice(own,S.svcSl);const others=T.filter(x=>!window.__VOD&&x.k===kind&&!own.includes(x));const base=[...own.sort((a,b)=>a.t.localeCompare(b.t,'pt')),...others];const out=[];for(let r=0;r<(window.__VOD?1:6);r++)base.forEach(z=>out.push(z));return out}
@@ -2396,12 +2408,12 @@ function drawPv(){const c=CH[S.ch];$('#pv').style.setProperty('--h',c.h);$('#pv'
   $('#gl').innerHTML=window.PleiLive&&PleiLive.on?'<div class="gi now"><time>Agora</time>Ao vivo · a programação chega numa próxima versão</div>':hrs.map((h,i)=>`<div class="gi ${i===0?'now':''}"><time>${i===0?'Agora':h}</time>${esc(i===0?c.now.split(' · ')[0]:nx[i])}</div>`).join('');
   $$('#chl .ch').forEach(b=>b.classList.toggle('cur',Number(b.dataset.chi)===S.ch));tvVSeek($('#pv'))}
 // fileiras por gênero (Filmes e Séries): com a lista real vêm do TMDB cruzado com o catálogo; no protótipo, do gênero de cada título
-function genLists(kind){const G=window.__GEN&&__GEN[kind];if(G){const m=window.__BY||new Map(T.map(x=>[x.id,x]));return G.map(g=>({n:g.n,l:g.ids.map(i=>m.get(i)).filter(Boolean)})).filter(g=>g.l.length>=6)}
+function genLists(kind){const G=window.__GEN&&__GEN[kind];if(G){const m=window.__BY||new Map(T.map(x=>[x.id,x]));return G.map(g=>({n:g.n,l:kidL(g.ids.map(i=>m.get(i)).filter(Boolean))})).filter(g=>g.l.length>=(kidOn()?4:6))}
   if(window.__VOD)return [];const by={};T.filter(x=>x.k===kind&&x.g).forEach(x=>{const g=String(x.g).split(/[,·]/)[0].trim();(by[g]=by[g]||[]).push(x)});return Object.keys(by).map(n=>({n,l:by[n]})).filter(g=>g.l.length>=2)}
 const TOTOP=`<div class="totop-w"><button class="totop" data-f data-top><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Voltar ao topo</button></div>`;
 // top 10 da semana (TMDB em alta, cruzado com a lista); no protótipo, os mais bem avaliados
 function top10Row(kind){const ids=window.__TOP10&&__TOP10['all:'+kind],m=window.__BY||new Map(T.map(x=>[x.id,x]));let l=ids?ids.map(i=>m.get(i)).filter(Boolean):[];
-  if(l.length<5&&!window.__VOD)l=T.filter(x=>x.k===kind).sort((a,b)=>b.rt-a.rt).slice(0,10);if(l.length<5)return '';
+  if(l.length<5&&!window.__VOD)l=T.filter(x=>x.k===kind).sort((a,b)=>b.rt-a.rt).slice(0,10);l=kidL(l);if(l.length<(kidOn()?3:5))return '';
   return row(kind==='series'?'Top 10 séries da semana':'Top 10 filmes da semana',l.slice(0,10).map((x,i)=>`<div class="rk"><em>${i+1}</em>${po(x)}</div>`).join(''),'t10r')}
 const genRows=kind=>genLists(kind).map(g=>row(g.n,g.l.slice(0,12).map(x=>po(x)).join('')+(g.l.length>12?`<button class="vmore" data-f data-vm="gen:${esc(g.n)}"><span>${ic('chev',40)}</span><b>Ver todos</b></button>`:''))).join('');
 function drawGrid(k){if(String(k).startsWith('gen:')){const n=k.slice(4),g=genLists(S.kind||'movie').find(z=>z.n===n);$('#gridIn').innerHTML=`<h2>${esc(n)}</h2><div class="grid">${((g&&g.l)||[]).slice(0,150).slice(0,window.__VOD?150:1e9).map(x=>po(x)).join('')}</div>`;$('#gridIn').dataset.y=0;$('#gridIn').style.transform='';return}
