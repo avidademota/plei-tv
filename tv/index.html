@@ -728,7 +728,7 @@ var ageBusy=0;function ageScan(n,cb,pri){if(ageBusy||!TMK||!window.__BY)return;v
     return tmIdFor(x).then(function(id){if(!id)return '';return tm('/'+tt+'/'+id+'?append_to_response='+(tt==='movie'?'release_dates':'content_ratings')).then(function(d){return d?ciTm(tt,d):''})}).catch(function(){return ''})
       .then(function(ci){try{var B=JSON.parse(localStorage.getItem('plei.tv.ages')||'{}');B[x.id]=ci||'';localStorage.setItem('plei.tv.ages',JSON.stringify(B))}catch(e){}if(++k%20===0&&cb)cb();return w()})}
   Promise.all([w(),w(),w()]).then(function(){ageBusy=0;if(cb)cb()})}
-window.PleiVod={ageScan:ageScan,awards:awards,awScan:awScan,on:on,home:home,info:info,detail:detail,episodes:episodes,stills:stills,bind:function(r){R=r;if(items)deliver(items)},estr:estr,newest:function(T,k){return T.filter(function(x){return x.real&&x.k===k}).sort(function(a,b){return b.add-a.add})}};
+window.PleiVod={awBusy:function(){return !!scanning},ageScan:ageScan,awards:awards,awScan:awScan,on:on,home:home,info:info,detail:detail,episodes:episodes,stills:stills,bind:function(r){R=r;if(items)deliver(items)},estr:estr,newest:function(T,k){return T.filter(function(x){return x.real&&x.k===k}).sort(function(a,b){return b.add-a.add})}};
 load();
 })();
 </script>
@@ -1072,7 +1072,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="brand"><svg class="bm" viewBox="0 0 2000 2000" aria-hidden="true"><g fill="currentColor"><rect x="186.67" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="625.12" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1063.58" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1502.03" y="155.11" width="311.3" height="1689.28" rx="155.65"/></g></svg>Plei</div>
   <h2>Quem vai assistir?</h2>
   <div class="profs" id="profs"></div>
-  <p class="who-hint">Plei TV 2.5.228</p>
+  <p class="who-hint">Plei TV 2.5.231</p>
 </section>
 <section class="layer" id="pin"></section>
 
@@ -2121,7 +2121,7 @@ S.aw={f:'all',p:'',c:'',d:'',o:'aw',u:false};S.awOpen='';
 // premiados novos chegando: redesenha a página (ou a home) quando você para de navegar
 window.awRefresh=()=>calm('aw',()=>{if(S.layer!=='app')return;if(S.view==='awards')drawAw();else if(S.view==='home')homeRefresh()},800);
 const kidAwPri=()=>kidOn()?((window.__HR||{}).kids||[]):null;
-function drawAw(){if(window.__VOD&&window.PleiVod&&PleiVod.awScan&&!S.awScanned){S.awScanned=1;PleiVod.awScan(80,()=>window.awRefresh&&awRefresh(),kidAwPri())}const A=S.aw,o=S.awOpen,PZ={oscar:'Oscar',emmy:'Emmy',globo:'Globo de Ouro'},OD={aw:'Prêmios',az:'Alfabética',new:'Mais recentes',old:'Mais antigos',ir:'Notas'},DC={'2020':'Anos 20','2010':'Anos 10','old':'Antes de 2010'};
+function drawAw(){if(window.__VOD&&window.PleiVod&&PleiVod.awScan&&S.awScanned!==(S.prof&&(S.prof.id||S.prof.n))){S.awScanned=S.prof&&(S.prof.id||S.prof.n);PleiVod.awScan(80,()=>window.awRefresh&&awRefresh(),kidAwPri())}const A=S.aw,o=S.awOpen,PZ={oscar:'Oscar',emmy:'Emmy',globo:'Globo de Ouro'},OD={aw:'Prêmios',az:'Alfabética',new:'Mais recentes',old:'Mais antigos',ir:'Notas'},DC={'2020':'Anos 20','2010':'Anos 10','old':'Antes de 2010'};
   const ok=i=>(A.f==='all'||i.x.k===A.f)&&(!A.p||i.a.k===A.p)&&(!A.c||i.a.cats.includes(A.c))&&(!A.u||!S.seen[i.x.id])&&(!A.d||(A.d==='old'?i.x.y<2010:i.x.y>=+A.d&&i.x.y<+A.d+10));
   const im=x=>parseFloat(String(x.im||'0').replace(',','.'))||0,srt=(a,b)=>A.o==='az'?a.x.t.localeCompare(b.x.t,'pt'):A.o==='new'?b.x.y-a.x.y:A.o==='old'?a.x.y-b.x.y:A.o==='ir'?im(b.x)-im(a.x):b.a.n-a.a.n||im(b.x)-im(a.x);
   const won=AWL().filter(o=>!kidBlk(o.x)).filter(ok).sort(srt),any=A.f!=='all'||A.p||A.c||A.d||A.o!=='aw'||A.u;
@@ -2129,7 +2129,8 @@ function drawAw(){if(window.__VOD&&window.PleiVod&&PleiVod.awScan&&!S.awScanned)
   const tw={};Object.entries(S.seen).forEach(([id,r])=>{const x=byId(id);if(x)tw[x.g]=(tw[x.g]||0)+(r.like===false?-1:r.like?1.5:.6)});S.fav.forEach(id=>{const x=byId(id);if(x)tw[x.g]=(tw[x.g]||0)+1.2});
   const hasT=Object.values(tw).some(v=>v>0),byS=l=>l.slice().sort((a,b)=>(hasT?(tw[b.x.g]||0)-(tw[a.x.g]||0):0)||b.a.n-a.a.n);
   const pool=won.filter(i=>!S.seen[i.x.id]),dz=!A.p&&!A.c&&!A.u?byS(pool).slice(0,10):[],dzK=new Set(dz.map(i=>i.x.id)),rest=won.filter(i=>!dzK.has(i.x.id));
-  const secs=[['oscar','Oscar'],['emmy','Emmy'],['globo','Globo de Ouro']].map(([k,l])=>({l,it:rest.filter(i=>i.a.k===k)})).filter(z=>z.it.length);
+  // "Outros prêmios": premiados fora de Oscar/Emmy/Globo (comum em animação: Annie, BAFTA infantil…) antes não apareciam em lugar nenhum
+  const secs=[['oscar','Oscar'],['emmy','Emmy'],['globo','Globo de Ouro'],['','Outros prêmios']].map(([k,l])=>({l,it:rest.filter(i=>(i.a.k||'')===k)})).filter(z=>z.it.length);
   const P=i=>po(i.x,i.a.lab,'awt'),OI=`<img class="gold-ic" src="${OSCAR}" alt="" aria-hidden="true">`;
   const mom=(l,val,k)=>`<button class="chip awc ${val?'on':''} ${o===k?'open':''}" data-f data-aw="m:${k}">${val?esc(val):l}${ic('down',22)}</button>`;
   const opts={p:[['','Todos'],...Object.entries(PZ)],c:[['','Todas'],...AWC],d:[['','Todas'],...Object.entries(DC)],o:Object.entries(OD)}[o]||[];
@@ -2139,7 +2140,7 @@ function drawAw(){if(window.__VOD&&window.PleiVod&&PleiVod.awScan&&!S.awScanned)
   if(dz.length>=4)h+=row('Destaques',xrow(dz.map(i=>({x:i.x,tag:i.a.lab,tc:'awt'}))),'awr xr');
   h+=secs.map(z=>`<section class="row awg"><h3>${OI}${z.l}<small>${z.it.length}</small></h3><div class="grid">${z.it.map(P).join('')}</div></section>`).join('');
   if(!A.p&&!A.c){const cu=new Set;AWC.forEach(([k,l])=>{const it=won.filter(i=>i.a.cats.includes(k)&&!cu.has(i.x.id));it.forEach(i=>cu.add(i.x.id));if(it.length)h+=`<section class="row awg"><h3>${l}<small>${it.length}</small></h3><div class="grid">${it.map(P).join('')}</div></section>`})}
-  if(!won.length)h+=`<p class="awempty">Nada com esses filtros.</p>`;
+  if(!won.length)h+=`<p class="awempty">${kidOn()&&!any&&window.PleiVod&&PleiVod.awBusy&&PleiVod.awBusy()?'Procurando filmes e séries premiados para essa idade… na primeira vez leva alguns minutos':kidOn()&&!any?'Nenhum premiado liberado para essa idade ainda':'Nada com esses filtros.'}</p>`;
   h+=`<div class="totop-w"><button class="totop" data-f data-aw="top"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Voltar ao topo</button></div>`;
   $('#awIn').innerHTML=h;$('#awIn').dataset.y=0;$('#awIn').style.transform=''}
 function awDo(v){const A=S.aw;
