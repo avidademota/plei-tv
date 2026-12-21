@@ -733,12 +733,17 @@ function dur(){var p=av();if(p&&C&&C.av){try{return p.getDuration()/1000}catch(e
 // o: {kind,id,ext,key,el,start,onTime,onEnd,onErr}
 function play(o){if(!on||!o||!o.el)return;if(window.PleiLive&&PleiLive.stop)try{PleiLive.stop()}catch(e){}stop();var c=C={o:o,key:o.key,dur:0,av:!!av()};
   var url=urlOf(o.kind,o.id,o.ext),st=o.start||0;busy('Carregando…');
-  var t0=function(){clearInterval(tick);tick=setInterval(function(){if(C!==c)return;var d=dur(),t=pos();if(d)c.dur=d;if(o.onTime)o.onTime(t,d);if(d&&t>5&&Math.floor(t)%60===0)saveProg(c.key,t,d,o)},1000)};
+  // fim travado: alguns arquivos do servidor acabam antes da duração informada e o player da Samsung fica parado na tela preta
+  // esperando dados que não existem, sem avisar que terminou. Perto do fim, se o tempo parar de andar (3 s nos últimos 45 s; 10 s depois de 85% do vídeo) sem estar pausado, considera terminado
+  var fin=function(){if(C!==c||c.end)return;c.end=1;saveProg(c.key,c.dur,c.dur,o);if(o.onEnd)o.onEnd()};
+  var t0=function(){clearInterval(tick);var lt=-1,st0=0;tick=setInterval(function(){if(C!==c)return;var d=dur(),t=pos();if(d)c.dur=d;if(o.onTime)o.onTime(t,d);if(d&&t>5&&Math.floor(t)%60===0)saveProg(c.key,t,d,o);
+    var ps=false,p=av();if(p&&c.av){try{ps=p.getState()==='PAUSED'}catch(e){}}else{var v=document.querySelector('#pl video.vreal');ps=!!(v&&v.paused&&!v.ended)}
+    if(d>60&&t/d>0.85&&!ps&&Math.abs(t-lt)<0.2){st0++;if(st0>=((d-t<45||t/d>0.97)?3:10))fin()}else st0=0;lt=t},1000)};
   var p=av();
   if(p){document.documentElement.classList.add('avp');if(!o.el.querySelector('object'))o.el.innerHTML='<object type="application/avplayer" style="position:absolute;inset:0;width:100%;height:100%"></object>';
     try{p.open(url);p.setDisplayRect(0,0,1920,1080);try{p.setDisplayMethod('PLAYER_DISPLAY_MODE_LETTER_BOX')}catch(e){}
       p.setListener({onbufferingstart:function(){if(C===c)busy('Carregando…')},onbufferingcomplete:function(){if(C===c)busy('')},
-        onstreamcompleted:function(){if(C!==c)return;saveProg(c.key,c.dur,c.dur,o);if(o.onEnd)o.onEnd()},
+        onstreamcompleted:function(){fin()},
         onerror:function(e){if(C!==c)return;busy('');if(o.onErr)o.onErr(String(e||''))},
         onsubtitlechange:function(d,text){if(C!==c)return;sub(text);clearTimeout(subT);subT=setTimeout(function(){sub('')},Math.max(800,Number(d)||3000))}});
       p.prepareAsync(function(){if(C!==c)return;busy('');try{c.dur=p.getDuration()/1000}catch(e){}
@@ -747,7 +752,7 @@ function play(o){if(!on||!o||!o.el)return;if(window.PleiLive&&PleiLive.stop)try{
     return}
   // fora da TV (teste no navegador)
   o.el.innerHTML='<video class="vreal" autoplay playsinline style="position:absolute;inset:0;width:100%;height:100%;background:#000"></video>';var v=o.el.querySelector('video');
-  v.onloadedmetadata=function(){c.dur=v.duration||0;if(st>5)try{v.currentTime=st}catch(e){}busy('')};v.onended=function(){if(C===c){saveProg(c.key,c.dur,c.dur,o);if(o.onEnd)o.onEnd()}};v.onerror=function(){if(C===c&&o.onErr)o.onErr('video')};
+  v.onloadedmetadata=function(){c.dur=v.duration||0;if(st>5)try{v.currentTime=st}catch(e){}busy('')};v.onended=function(){fin()};v.onerror=function(){if(C===c&&o.onErr)o.onErr('video')};
   v.src=url;var pr=v.play();if(pr&&pr.catch)pr.catch(function(){});t0()}
 function toggle(){var p=av();if(p&&C&&C.av){var s='';try{s=p.getState()}catch(e){}if(s==='PAUSED'){try{p.play()}catch(e){}return false}try{p.pause()}catch(e){}if(C)saveProg(C.key,pos(),C.dur,C.o);return true}
   var v=document.querySelector('#pl video.vreal');if(!v)return false;if(v.paused){v.play();return false}v.pause();return true}
@@ -1041,7 +1046,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="brand"><svg class="bm" viewBox="0 0 2000 2000" aria-hidden="true"><g fill="currentColor"><rect x="186.67" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="625.12" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1063.58" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1502.03" y="155.11" width="311.3" height="1689.28" rx="155.65"/></g></svg>Plei</div>
   <h2>Quem vai assistir?</h2>
   <div class="profs" id="profs"></div>
-  <p class="who-hint">Plei TV 2.5.207</p>
+  <p class="who-hint">Plei TV 2.5.211</p>
 </section>
 <section class="layer" id="pin"></section>
 
