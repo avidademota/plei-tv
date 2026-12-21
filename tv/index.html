@@ -1062,7 +1062,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="brand"><svg class="bm" viewBox="0 0 2000 2000" aria-hidden="true"><g fill="currentColor"><rect x="186.67" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="625.12" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1063.58" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1502.03" y="155.11" width="311.3" height="1689.28" rx="155.65"/></g></svg>Plei</div>
   <h2>Quem vai assistir?</h2>
   <div class="profs" id="profs"></div>
-  <p class="who-hint">Plei TV 2.5.224</p>
+  <p class="who-hint">Plei TV 2.5.226</p>
 </section>
 <section class="layer" id="pin"></section>
 
@@ -2112,7 +2112,7 @@ const kidAwPri=()=>kidOn()?((window.__HR||{}).kids||[]):null;
 function drawAw(){if(window.__VOD&&window.PleiVod&&PleiVod.awScan&&!S.awScanned){S.awScanned=1;PleiVod.awScan(80,()=>window.awRefresh&&awRefresh(),kidAwPri())}const A=S.aw,o=S.awOpen,PZ={oscar:'Oscar',emmy:'Emmy',globo:'Globo de Ouro'},OD={aw:'Prêmios',az:'Alfabética',new:'Mais recentes',old:'Mais antigos',ir:'Notas'},DC={'2020':'Anos 20','2010':'Anos 10','old':'Antes de 2010'};
   const ok=i=>(A.f==='all'||i.x.k===A.f)&&(!A.p||i.a.k===A.p)&&(!A.c||i.a.cats.includes(A.c))&&(!A.u||!S.seen[i.x.id])&&(!A.d||(A.d==='old'?i.x.y<2010:i.x.y>=+A.d&&i.x.y<+A.d+10));
   const im=x=>parseFloat(String(x.im||'0').replace(',','.'))||0,srt=(a,b)=>A.o==='az'?a.x.t.localeCompare(b.x.t,'pt'):A.o==='new'?b.x.y-a.x.y:A.o==='old'?a.x.y-b.x.y:A.o==='ir'?im(b.x)-im(a.x):b.a.n-a.a.n||im(b.x)-im(a.x);
-  const won=AWL().filter(ok).sort(srt),any=A.f!=='all'||A.p||A.c||A.d||A.o!=='aw'||A.u;
+  const won=AWL().filter(o=>!kidBlk(o.x)).filter(ok).sort(srt),any=A.f!=='all'||A.p||A.c||A.d||A.o!=='aw'||A.u;
   // gosto do perfil: gêneros do que viu e curtiu e do que salvou
   const tw={};Object.entries(S.seen).forEach(([id,r])=>{const x=byId(id);if(x)tw[x.g]=(tw[x.g]||0)+(r.like===false?-1:r.like?1.5:.6)});S.fav.forEach(id=>{const x=byId(id);if(x)tw[x.g]=(tw[x.g]||0)+1.2});
   const hasT=Object.values(tw).some(v=>v>0),byS=l=>l.slice().sort((a,b)=>(hasT?(tw[b.x.g]||0)-(tw[a.x.g]||0):0)||b.a.n-a.a.n);
