@@ -2,7 +2,8 @@
 <html lang="pt-BR">
 <head><meta charset="utf-8"><style id="lite">
 .glass,.b,[class]{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-.glass{background:rgb(24 24 32 / .94)!important}
+.glass{background:#000!important}
+.b:not(.pri){background:#000!important;box-shadow:inset 0 0 0 2px rgb(255 255 255 / .18)}
 [class]{-webkit-mask-image:none!important;mask-image:none!important}
 *{scroll-behavior:auto!important}
 [data-f],.xc,.rail,.ch,.po,.htrack,.hc,.inner,.main,.lvexp,.nexp,.hdots i,.pc2 .b.pr,.pc2 .b.pr span,.zwrap{transition:none!important}
@@ -19,6 +20,8 @@ html,body{background:#000!important;overflow:hidden!important;margin:0}
 .po .poi,.dpo .poi{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}.po .tag,.po .sn{z-index:2}.po:has(.poi) b{display:none}
 /* catálogos: a grade inteira vira uma camada própria; a TV só desliza a camada em vez de redesenhar as capas a cada quadro */
 #homeIn,#movIn,#svcIn,#gridIn{will-change:transform}
+/* fileiras longe da tela não são desenhadas até chegar perto */
+.rows>.row{content-visibility:auto;contain-intrinsic-size:auto 462px}
 .page{visibility:hidden}
 #stage{visibility:visible;position:fixed!important;left:0!important;top:0!important;z-index:99999;transform:scale(var(--k,1))!important;border-radius:0!important}
 </style><script>document.documentElement.style.setProperty("--k",(window.innerWidth/1920).toString())</script>
@@ -1038,7 +1041,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="brand"><svg class="bm" viewBox="0 0 2000 2000" aria-hidden="true"><g fill="currentColor"><rect x="186.67" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="625.12" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1063.58" y="155.11" width="311.3" height="1689.28" rx="155.65"/><rect x="1502.03" y="155.11" width="311.3" height="1689.28" rx="155.65"/></g></svg>Plei</div>
   <h2>Quem vai assistir?</h2>
   <div class="profs" id="profs"></div>
-  <p class="who-hint">Plei TV 2.5.201</p>
+  <p class="who-hint">Plei TV 2.5.204</p>
 </section>
 <section class="layer" id="pin"></section>
 
@@ -1116,7 +1119,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .tom{width:24px;height:24px;flex:none}
 .syn{font-size:26px;line-height:1.5;color:#c9c9d6;max-width:980px;margin-top:22px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .acts{display:flex;gap:22px;margin-top:38px}
-.b{display:inline-flex;align-items:center;gap:14px;height:84px;padding:0 44px;border-radius:999px;font-size:28px;font-weight:800;background:rgb(255 255 255 / .14);backdrop-filter:blur(10px)}
+.b{display:inline-flex;align-items:center;gap:14px;height:84px;padding:0 44px;border-radius:999px;font-size:28px;font-weight:800;background:#000;box-shadow:inset 0 0 0 2px rgb(255 255 255 / .18)}
 .b.pri{background:var(--k,var(--acc));color:#fff}
 .b.ic{width:84px;padding:0;justify-content:center}
 .b svg{width:30px;height:30px}
@@ -1481,7 +1484,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .dwait{font-size:22px;color:var(--mu);padding:8px 0 20px}.cast i{position:relative;overflow:hidden}.cast i img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .dw{position:absolute;inset:0;padding:96px 120px 0}
 .dw h2{font:700 96px/1.02 'Plus Jakarta Sans',system-ui,sans-serif;max-width:1150px;margin:18px 0 20px}
-.glass{background:rgb(22 22 30 / .42);backdrop-filter:blur(24px) saturate(160%);border:1px solid rgb(255 255 255 / .16);border-radius:30px}
+.glass{background:#000;border:1px solid rgb(255 255 255 / .16);border-radius:30px}
 .dw .rts{margin-top:22px;padding:14px 24px}
 .drt{display:flex;align-items:center;gap:16px;margin-top:22px}.drt .rts{margin-top:0!important}
 .dw .dk{flex:none;display:inline-grid;place-items:center;width:66px;height:66px;border-radius:50%;background:var(--k);color:#fff}
@@ -1942,7 +1945,9 @@ const S={layer:'who',view:'home',prof:null,hero:T[1],seen:{s3:{like:true},m5:{li
 try{Object.defineProperty(window,'__curProf',{get:()=>S.prof,configurable:true})}catch(e){}
 // ---------- foco e navegação espacial ----------
 let F=null;
-function focusables(){const Q=document.querySelector('#cwq.on');if(Q)return [...Q.querySelectorAll('[data-f]')];const L=$('#'+S.layer);return [...L.querySelectorAll('[data-f]')].filter(e=>e.offsetParent!==null&&!e.closest('.view:not(.on)')&&!e.closest('.pcfg:not(.on)'))}
+// nas fileiras, só olha a fileira do foco e as duas vizinhas de cada lado: a TV não precisa medir (nem desenhar) o catálogo inteiro a cada tecla
+function nearRows(){const rw=F&&F.closest&&F.closest('.rows>.row');if(!rw)return null;const n=new Set([rw]);for(const k of ['previousElementSibling','nextElementSibling']){let x=rw[k],c=0;while(x&&c<2){n.add(x);x=x[k];c++}}return n}
+function focusables(){const Q=document.querySelector('#cwq.on');if(Q)return [...Q.querySelectorAll('[data-f]')];const L=$('#'+S.layer),nr=nearRows();return [...L.querySelectorAll('[data-f]')].filter(e=>{if(nr){const r=e.closest('.rows>.row');if(r&&!nr.has(r))return false}return true}).filter(e=>e.offsetParent!==null&&!e.closest('.view:not(.on)')&&!e.closest('.pcfg:not(.on)'))}
 function setF(e){if(!e)return;if(F)F.classList.remove('f');F=e;e.classList.add('f');detPre(e);{const dt=e.closest&&e.closest('#det');if(dt){const d2=dt.querySelector('.dsub2');if(d2)dt.style.setProperty('--d2',(d2.offsetTop+d2.offsetHeight+70-dt.clientHeight)+'px');dt.classList.toggle('dlow',!!e.closest('.dsub2'));dt.classList.toggle('dlow1',!e.closest('.dsub2')&&!!e.closest('.dsub')&&!!dt.style.getPropertyValue('--d1'))}}if(e.closest('#chl'))S.__c2=e;
   const rail=$('#rail');if(rail)rail.classList.toggle('open',S.layer==='app'&&!!e.closest('.rail'));if(window.__railLg)__railLg(S.layer==='app'&&!!e.closest('.rail'));
   {const g=e.closest('#gl');if(g){const t=e.offsetTop-g.offsetTop;if(t<g.scrollTop+40)g.scrollTop=Math.max(0,t-60);else if(t+e.offsetHeight>g.scrollTop+g.clientHeight-10)g.scrollTop=t+e.offsetHeight-g.clientHeight+20}}
@@ -2683,11 +2688,13 @@ restoreSt();
   // rolagem com deslize curto feito quadro a quadro: a TV só mostra cada passo depois de desenhá-lo (sem caixas pretas)
   window.glide=function(el,y){var m=/translateY\((-?[\d.]+)px\)/.exec(el.style.transform||''),from=m?parseFloat(m[1]):0;
     if(el.__ga)cancelAnimationFrame(el.__ga);if(Math.abs(y-from)<2){el.style.transform='translateY('+y+'px)';return}
+    // teclas seguidas (menos de 0,22 s): vai direto para a posição, sem animar cada passo
+    if(window.__kGap<220){el.style.transform='translateY('+y+'px)';return}
     var t0=0,D=150;function st(t){if(String(el.dataset.y)!==String(y))return;if(!t0)t0=t;var p=Math.min(1,(t-t0)/D);p=1-Math.pow(1-p,3);
       el.style.transform='translateY('+(from+(y-from)*p).toFixed(1)+'px)';if(p<1)el.__ga=requestAnimationFrame(st);else el.__ga=0}
     el.__ga=requestAnimationFrame(st)};
   // antes de cada tecla, termina o deslize em andamento para a próxima conta partir da posição certa
-  document.addEventListener('keydown',function(){var es=document.querySelectorAll('.inner,[data-y]');for(var i=0;i<es.length;i++){var el=es[i];if(el.__ga){cancelAnimationFrame(el.__ga);el.__ga=0;el.style.transform='translateY('+el.dataset.y+'px)'}}},true);
+  document.addEventListener('keydown',function(){var n=Date.now();window.__kGap=n-(window.__kAt||0);window.__kAt=n;var es=document.querySelectorAll('.inner,[data-y]');for(var i=0;i<es.length;i++){var el=es[i];if(el.__ga){cancelAnimationFrame(el.__ga);el.__ga=0;el.style.transform='translateY('+el.dataset.y+'px)'}}},true);
   // só o vídeo que está na tela fica ligado; o do destaque da home só toca com o destaque selecionado
   function off(v){var h=v.closest('.hc');if(h&&!(h.classList.contains('f')||h.querySelector('.f')))return true;return !v.offsetParent}
   function vg(){var vs=document.querySelectorAll('video');for(var i=0;i<vs.length;i++){var v=vs[i];
@@ -2773,5 +2780,32 @@ restoreSt();
   if(e){if(base===null)base=e.textContent;var S=window.PLEI_SHELL,L=window.PleiLive;e.textContent=base+(L&&L.on?' · '+L.ch().length+' canais':window.PleiLiveErr?' · canais: '+window.PleiLiveErr:'')}
   if(++n<15)setTimeout(lab,2000)}setTimeout(lab,1500)})();
 </script>
+<script>
+/* medidor de desempenho: aperte 0 quatro vezes seguidas (fora da TV ao vivo e do player) para ligar/desligar.
+   mostra a tela atual, quanto a última tecla levou até aparecer, a mediana e a pior das últimas 30, os quadros por segundo e as travadas */
+(function(){
+  var on=false,box=null,lat=[],zs=[],fr=0,fps=0,lastF=0,hitches=[],kt=0;
+  try{on=localStorage.getItem('plei.tv.perf')==='1'}catch(e){}
+  function tela(){var P=window.__P,S=P&&P.S;if(!S)return '-';var n={home:'Início',movies:'Filmes',series:'Séries',live:'TV ao vivo',search:'Busca',kids:'Infantil',fav:'Favoritos'};return S.layer==='pl'?'Player':S.layer==='det'?'Ficha':S.layer==='who'?'Perfis':(n[S.view]||S.view)}
+  function med(a){if(!a.length)return 0;var b=a.slice().sort(function(x,y){return x-y});return b[b.length>>1]}
+  function draw(){if(!box)return;var now=performance.now();hitches=hitches.filter(function(t){return now-t<10000});
+    var last=lat.length?lat[lat.length-1]:0,c=function(v){return v<=80?'#22C55E':v<=200?'#E9A93A':'#FF4D6A'};
+    box.innerHTML='<b>'+tela()+'</b><span>Última tecla <i style="color:'+c(last)+'">'+Math.round(last)+' ms</i></span><span>Mediana <i style="color:'+c(med(lat))+'">'+Math.round(med(lat))+' ms</i></span><span>Pior <i style="color:'+c(Math.max.apply(null,lat.concat(0)))+'">'+Math.round(Math.max.apply(null,lat.concat(0)))+' ms</i></span><span>Quadros/s <i style="color:'+(fps>=40?'#22C55E':fps>=24?'#E9A93A':'#FF4D6A')+'">'+fps+'</i></span><span>Travadas (10 s) <i>'+hitches.length+'</i></span>'}
+  function loop(t){if(!on)return;fr++;if(lastF&&t-lastF>100)hitches.push(performance.now());lastF=t;requestAnimationFrame(loop)}
+  function mk(){if(box)return;box=document.createElement('div');box.id='perfm';(document.body||document.documentElement).appendChild(box)}
+  function start(){mk();box.style.display='flex';lastF=0;fr=0;requestAnimationFrame(loop)}
+  function stop(){if(box)box.style.display='none'}
+  setInterval(function(){if(!on)return;fps=fr;fr=0;draw()},1000);
+  function set(v){on=v;try{localStorage.setItem('plei.tv.perf',v?'1':'0')}catch(e){}if(v)start();else stop()}
+  window.addEventListener('keydown',function(e){var k=e.key||'',kc=e.keyCode,n=performance.now();
+    if(k==='0'||kc===48||kc===96){if(n-kt<30)return;kt=n;var P=window.__P,S=P&&P.S;if(S&&(S.layer==='pl'||(S.layer==='app'&&S.view==='live'))){zs=[];return}
+      zs=zs.filter(function(t){return n-t<2500});zs.push(n);if(zs.length>=4){zs=[];set(!on)}return}
+    if(!on||!/^(Arrow|Enter)/.test(k)&&[13,37,38,39,40].indexOf(kc)<0)return;if(n-kt<30)return;kt=n;
+    requestAnimationFrame(function(){requestAnimationFrame(function(){lat.push(performance.now()-n);if(lat.length>30)lat.shift();draw()})})},true);
+  if(on)document.addEventListener('DOMContentLoaded',start);
+})();
+</script>
+<style>#perfm{position:fixed;top:24px;right:24px;z-index:99999;pointer-events:none;display:none;flex-direction:column;gap:6px;padding:18px 24px;border-radius:18px;background:#000;border:2px solid rgb(255 255 255 / .2);font:600 22px/1.25 'Plus Jakarta Sans',system-ui,sans-serif;color:#fff;min-width:300px}
+#perfm b{font-size:24px;margin-bottom:4px}#perfm span{display:flex;justify-content:space-between;gap:24px;color:#bbb}#perfm i{font-style:normal;color:#fff;font-weight:800}</style>
 </body>
 </html>
